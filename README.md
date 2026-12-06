@@ -19,9 +19,11 @@ Multi-session WhatsApp bot (Baileys) with a web panel: link numbers, manage sess
 |---|---|---|
 | `ADMIN_PASSWORD` | ✅ yes | Admin password for `/sessions` (and any session's settings). **Change it** – default is `admin123`. |
 | `DATA_DIR` | ✅ on Railway | Where sessions + settings are stored. Use `/data` and mount a Volume there. |
-| `MAIN_OWNER` | optional | Default main-owner number (e.g. `94771234567`) for new sessions. |
+| `MAIN_OWNER` | optional | Main-owner number for the admin's own `main` session only (visitor sessions never get it). |
 | `PUBLIC_URL` | optional | Website URL used in the settings link (e.g. `https://mybot.up.railway.app`). Railway domain is detected automatically. |
-| `MAX_SESSIONS` | optional | Max number of sessions (default `10`). |
+| `MAX_SESSIONS` | optional | Max number of sessions in total (default `10`). |
+| `MAX_PENDING` | optional | Visitors linking at the same time (default `5`). |
+| `PENDING_TTL_MIN` | optional | Minutes before an unfinished link is deleted (default `15`). |
 | `WA_VERSION` | optional | Force a WhatsApp Web version, e.g. `2,3000,1056658690` (only if `405 Connection Failure` persists). By default the current version is fetched automatically. |
 | `PORT` | auto | Set by Railway. |
 
@@ -59,23 +61,21 @@ Multi-session WhatsApp bot (Baileys) with a web panel: link numbers, manage sess
 
 ---
 
-## 4. Link a WhatsApp number
+## 4. How users link their bot (public Pair page = home page)
 
-1. Open `https://YOUR-DOMAIN/` (the Pair page is the home page) and log in with `ADMIN_PASSWORD`. Use the *Session* dropdown to pick a session, or manage them at `/sessions`.
-2. A **Main** session already exists. To add more: type a label → **Create**.
-3. Press **🔗 Link** on the session. Choose:
-   - **QR Code** – WhatsApp → *Linked devices* → *Link a device* → scan, or
-   - **Pair Code** – enter the number with country code (no `+`), press *Get Pair Code*, then in WhatsApp choose *Link with phone number instead* and type the code.
-4. When it connects, the status turns **Online**.
+Anyone can open `https://YOUR-DOMAIN/` and create **their own bot session** – no admin password needed.
 
-### What the bot sends after linking
-Two messages arrive in that number's **own chat** ("Message yourself"):
-1. 🔐 the **settings page link** – `https://YOUR-DOMAIN/settings?s=<sessionId>`
-2. 🔑 **Setting page password** – sent as a reply, in a copy-friendly block.
+1. Visitor presses **🔗 Link my WhatsApp** (optional bot name).
+2. They scan the **QR** or use a **Pair Code** (WhatsApp → *Linked devices*).
+3. When it connects, the bot sends **2 messages to that number's own chat** ("Message yourself"):
+   - 🔐 the **settings page link** – `https://YOUR-DOMAIN/settings?s=<sessionId>`
+   - 🔑 **Setting page password** – sent as a reply
+4. They open the link, enter the password, and can change **only their own session's** settings.
 
-Open the link, paste the password – that person can edit **only that session's** settings (no admin menu is shown there).
+Protections: max `MAX_PENDING` visitors linking at the same time (default 5), unfinished links are deleted after `PENDING_TTL_MIN` minutes (default 15), 5 new links / 5 pair-code requests per IP per hour, one WhatsApp number can't be linked twice.
 
----
+### Admin
+`https://YOUR-DOMAIN/sessions` (link at the bottom of the home page) → login with `ADMIN_PASSWORD` → see every session (👤 = created by a visitor), restart / unlink / delete, issue a new settings password, or link a session yourself (**🔗 Link** → `/link?s=<id>`).
 
 ## 5. Settings & passwords
 - Each session has its **own** settings page and its **own** password (stored hashed).
@@ -110,7 +110,7 @@ Open the link, paste the password – that person can edit **only that session's
 main:     alive, ping, menu, owner
 group:    kick, add, promote, demote, mute, unmute, setname, setdesc, link, tagall, hidetag, leave
 download: song, video, tiktok
-owner:    setbotname, setfooter, block, unblock, restart, panel
+owner:    setbotname, setfooter, block, unblock, restart (this session only), panel
 ```
 Default prefix is `.` (changeable in Settings).
 

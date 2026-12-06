@@ -1,7 +1,9 @@
+// Restarts ONLY this session (other users' bots keep running)
 module.exports = {
-  name: 'restart', desc: 'Restart the bot', owner: true,
-  async run({ reply }) {
-    await reply('🔄 Restarting...');
-    setTimeout(() => process.exit(1), 1000); // Railway restarts the service automatically
+  name: 'restart', desc: 'Restart your bot session', owner: true,
+  async run({ sock, reply }) {
+    const bot = require('../../lib/bot'); // lazy: avoids circular require while commands load
+    await reply('🔄 Restarting your bot...');
+    setTimeout(() => bot.restart(sock.sessionId).catch((e) => console.error('restart', e.message)), 800);
   }
 };

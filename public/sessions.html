@@ -37,13 +37,13 @@ function card(x){
   return `<section class="glass">
     <div class="row" style="margin-bottom:12px;align-items:flex-start">
       <div>
-        <b style="font-size:16px">${esc(x.label)}</b>${x.isMain?' <span class="lock">★ main</span>':''}
+        <b style="font-size:16px">${esc(x.label)}</b>${x.isMain?' <span class="lock">★ main</span>':''}${x.public?' <span class="lock">👤 visitor</span>':''}
         <p style="margin-top:2px">${x.number?'+'+esc(x.number):'not linked'} · <code style="color:var(--p2)">${esc(x.id)}</code> · created ${ago(x.createdAt)}</p>
       </div>
       <div class="pill ${cls}"><b></b><span>${esc(txt)}</span></div>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
-      ${x.status!=='connected'?`<a class="btn sm" href="/pair?s=${encodeURIComponent(x.id)}">🔗 Link</a>`:''}
+      ${x.status!=='connected'?`<a class="btn sm" href="/link?s=${encodeURIComponent(x.id)}">🔗 Link</a>`:''}
       <button class="btn ghost sm" onclick="act('${x.id}','restart')">🔄 Restart</button>
       <a class="btn ghost sm" href="/settings?s=${encodeURIComponent(x.id)}">⚙️ Settings</a>
       <button class="btn ghost sm" onclick="pass('${x.id}')">🔑 New password</button>

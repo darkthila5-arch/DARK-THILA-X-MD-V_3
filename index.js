@@ -71,6 +71,32 @@ app.get('/api/commands', (req, res) =>
   res.json(loader.list().map((c) => ({ name: c.name, aliases: c.aliases || [], category: c.category, desc: c.desc, owner: !!c.owner })))
 );
 
+// ───── public self-service linking: a visitor links THEIR OWN number (no admin password) ─────
+const hits = { start: new Map(), pair: new Map() };
+const limit = (kind, ip, max, windowMs) => {
+  const now = Date.now();
+  const list = (hits[kind].get(ip) || []).filter((t) => now - t < windowMs);
+  if (list.length >= max) throw new Error('Too many attempts. Please try again later.');
+  list.push(now); hits[kind].set(ip, list);
+};
+const linkAuth = (req, res, next) => {
+  if (!bot.checkLinkToken(req.params.id, req.headers['x-link-token'])) return res.status(401).json({ error: 'Link session expired' });
+  req.sid = req.params.id; next();
+};
+app.post('/api/link/start', wrap((req) => { limit('start', req.ip, 5, 3600e3); return bot.createPublic(req.body.label); }));
+app.get('/api/link/:id/status', linkAuth, wrap(async (req) => {
+  const s = bot.get(req.sid);
+  return {
+    status: s.status, linked: s.status === 'connected', welcomed: !!s.welcomed, error: s.lastError || null,
+    qr: s.qr && s.status === 'waiting_qr' ? await QRCode.toDataURL(s.qr, { margin: 1, scale: 8 }) : null
+  };
+}));
+app.post('/api/link/:id/pair', linkAuth, wrap(async (req) => { limit('pair', req.ip, 5, 3600e3); return { code: await bot.requestPair(req.sid, req.body.number) }; }));
+app.post('/api/link/:id/restart', linkAuth, wrap(async (req) => {
+  if (bot.get(req.sid).status === 'connected') throw new Error('Already linked');
+  await bot.restart(req.sid);
+}));
+
 // ───── session management (admin) ─────
 app.get('/api/sessions', auth, (req, res) => res.json({ sessions: bot.list(), max: bot.MAX_SESSIONS }));
 app.post('/api/sessions', auth, wrap((req) => bot.create(req.body.label)));
