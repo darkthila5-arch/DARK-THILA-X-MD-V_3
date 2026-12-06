@@ -1,0 +1,95 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sessions</title><link rel="stylesheet" href="/style.css"></head><body>
+<main class="wrap">
+
+  <section id="login" class="glass center" style="max-width:420px;margin:40px auto">
+    <div style="font-size:42px">🔒</div>
+    <h1 class="grad" style="font-size:22px;margin:6px 0 4px">Admin Login</h1>
+    <p style="margin-bottom:18px">Enter the admin password to manage sessions.</p>
+    <input id="pw" type="password" placeholder="Admin password" onkeydown="if(event.key==='Enter')load(true)">
+    <button class="btn" style="width:100%" onclick="load(true)">Login</button>
+    <p id="lmsg" class="msg err"></p>
+  </section>
+
+  <div id="panel" class="hide">
+    <section class="glass">
+      <h3 class="card-t">➕ New session <small id="cap" class="mut" style="margin-left:auto"></small></h3>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <input id="label" type="text" maxlength="40" placeholder="Label (e.g. Sales bot)" style="flex:1;min-width:200px;margin:0" onkeydown="if(event.key==='Enter')add()">
+        <button class="btn" onclick="add()">Create</button>
+      </div>
+    </section>
+
+    <h2 class="sec">Sessions</h2>
+    <div id="list" class="stack"></div>
+  </div>
+</main>
+
+<script src="/app.js"></script>
+<script>
+mountNav('sessions');
+fetch('/api/status').then(r=>r.json()).then(s=>setBrand(s.botName));
+const ST={connected:['ok','Online'],waiting_qr:['wait','Waiting for link'],starting:['wait','Starting'],reconnecting:['wait','Reconnecting'],error:['wait','Error – retrying']};
+let timer;
+function ago(t){return new Date(t).toLocaleDateString();}
+function card(x){
+  const [cls,txt]=ST[x.status]||['wait',x.status];
+  return `<section class="glass">
+    <div class="row" style="margin-bottom:12px;align-items:flex-start">
+      <div>
+        <b style="font-size:16px">${esc(x.label)}</b>${x.isMain?' <span class="lock">★ main</span>':''}
+        <p style="margin-top:2px">${x.number?'+'+esc(x.number):'not linked'} · <code style="color:var(--p2)">${esc(x.id)}</code> · created ${ago(x.createdAt)}</p>
+      </div>
+      <div class="pill ${cls}"><b></b><span>${esc(txt)}</span></div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      ${x.status!=='connected'?`<a class="btn sm" href="/pair?s=${encodeURIComponent(x.id)}">🔗 Link</a>`:''}
+      <button class="btn ghost sm" onclick="act('${x.id}','restart')">🔄 Restart</button>
+      <a class="btn ghost sm" href="/settings?s=${encodeURIComponent(x.id)}">⚙️ Settings</a>
+      <button class="btn ghost sm" onclick="pass('${x.id}')">🔑 New password</button>
+      <button class="btn ghost sm" onclick="ren('${x.id}','${esc(x.label).replace(/'/g,'')}')">✏️ Rename</button>
+      <button class="btn ghost sm" onclick="act('${x.id}','unlink','Unlink WhatsApp from this session?')">⛓️‍💥 Unlink</button>
+      ${x.isMain?'':`<button class="btn red sm" onclick="del('${x.id}')">🗑 Delete</button>`}
+    </div>
+  </section>`;
+}
+async function load(manual){
+  const pw=$('#pw').value;
+  if(manual&&pw)sessionStorage.setItem('pw',pw);
+  try{
+    const j=await api('/api/sessions');
+    $('#login').classList.add('hide');$('#panel').classList.remove('hide');
+    $('#cap').textContent=j.sessions.length+' / '+j.max;
+    $('#list').innerHTML=j.sessions.map(card).join('');
+    if(!timer)timer=setInterval(()=>load(),5000);
+  }catch(e){
+    if(manual||sessionStorage.getItem('pw')){sessionStorage.removeItem('pw');$('#lmsg').textContent=e.message;}
+    clearInterval(timer);timer=null;
+    $('#panel').classList.add('hide');$('#login').classList.remove('hide');
+  }
+}
+async function add(){
+  try{await api('/api/sessions',{method:'POST',body:JSON.stringify({label:$('#label').value})});$('#label').value='';toast('✅ Session created — press Link');load();}
+  catch(e){toast(e.message,'err');}
+}
+async function act(id,a,q){
+  if(q&&!confirm(q))return;
+  try{await api(`/api/sessions/${id}/${a}`,{method:'POST'});toast('Done');load();}catch(e){toast(e.message,'err');}
+}
+async function pass(id){
+  if(!confirm('Generate a NEW settings password for this session? The old one stops working.'))return;
+  try{
+    const j=await api(`/api/sessions/${id}/password`,{method:'POST'});
+    prompt(j.sent?'New password (also sent to the linked number\'s inbox):':'New password (session offline – not sent):',j.password);
+  }catch(e){toast(e.message,'err');}
+}
+async function ren(id,old){
+  const label=prompt('New label',old);if(!label)return;
+  try{await api(`/api/sessions/${id}/rename`,{method:'POST',body:JSON.stringify({label})});load();}catch(e){toast(e.message,'err');}
+}
+async function del(id){
+  if(!confirm('Delete this session and its WhatsApp login? This cannot be undone.'))return;
+  try{await api('/api/sessions/'+id,{method:'DELETE'});toast('Deleted');load();}catch(e){toast(e.message,'err');}
+}
+if(sessionStorage.getItem('pw'))load();
+</script></body></html>

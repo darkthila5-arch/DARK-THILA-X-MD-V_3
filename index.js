@@ -1,0 +1,105 @@
+const express = require('express');
+const path = require('path');
+const fs = require('fs');
+const crypto = require('crypto');
+const QRCode = require('qrcode');
+const settings = require('./lib/settings');
+const urls = require('./lib/url');
+const loader = require('./lib/loader');
+loader.load();
+const bot = require('./lib/bot');
+
+const app = express();
+app.set('trust proxy', 1);
+app.use((req, res, next) => { urls.remember(req); next(); });
+app.use(express.json({ limit: '8mb' }));
+app.use('/media', express.static(settings.UPLOAD_DIR));
+app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'] }));
+
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin123';
+if (!process.env.ADMIN_PASSWORD) console.warn('⚠️  ADMIN_PASSWORD not set — using the default. Set it in your environment!');
+const sha = (v) => crypto.createHash('sha256').update(String(v || '')).digest();
+const isAdmin = (req) => crypto.timingSafeEqual(sha(req.headers['x-admin-password']), sha(ADMIN_PASSWORD));
+
+// brute-force guard: 10 wrong passwords / 10 min / IP
+const fails = new Map();
+const blocked = (req) => (fails.get(req.ip)?.n >= 10 && fails.get(req.ip).until > Date.now());
+const fail = (req, res) => {
+  const f = fails.get(req.ip);
+  const n = f && f.until > Date.now() ? f.n + 1 : 1;
+  fails.set(req.ip, { n, until: f && f.until > Date.now() ? f.until : Date.now() + 10 * 60 * 1000 });
+  return res.status(401).json({ error: 'Wrong password' });
+};
+const tooMany = (res) => res.status(429).json({ error: 'Too many attempts. Try again in a few minutes.' });
+
+// full admin only (session management)
+const auth = (req, res, next) => {
+  if (blocked(req)) return tooMany(res);
+  return isAdmin(req) ? next() : fail(req, res);
+};
+// admin password OR that session's own settings password  (?s=<sessionId>, default main)
+const sessionAuth = (req, res, next) => {
+  if (blocked(req)) return tooMany(res);
+  const id = String(req.query.s || 'main');
+  if (!bot.get(id)) return res.status(404).json({ error: 'Session not found' });
+  if (isAdmin(req) || bot.checkPassword(id, req.headers['x-admin-password'])) { req.sid = id; req.isAdmin = isAdmin(req); return next(); }
+  return fail(req, res);
+};
+const wrap = (fn) => async (req, res) => {
+  try { res.json((await fn(req)) ?? { ok: true }); }
+  catch (e) { res.status(e.message === 'Session not found' ? 404 : 400).json({ error: e.message }); }
+};
+
+app.get('/api/status', (req, res) => {
+  const s = settings.get('main');
+  const all = bot.list();
+  const online = all.filter((x) => x.status === 'connected').length;
+  res.json({
+    status: online ? 'connected' : (all[0]?.status || 'starting'), uptime: process.uptime(), linked: online > 0,
+    sessionCount: all.length, onlineCount: online,
+    botName: s.botName, botImage: s.botImage, footer: s.footer, prefix: s.prefix,
+    ownerName: s.ownerName, commandCount: loader.list().length
+  });
+});
+
+app.get('/api/commands', (req, res) =>
+  res.json(loader.list().map((c) => ({ name: c.name, aliases: c.aliases || [], category: c.category, desc: c.desc, owner: !!c.owner })))
+);
+
+// ───── session management (admin) ─────
+app.get('/api/sessions', auth, (req, res) => res.json({ sessions: bot.list(), max: bot.MAX_SESSIONS }));
+app.post('/api/sessions', auth, wrap((req) => bot.create(req.body.label)));
+app.post('/api/sessions/:id/rename', auth, wrap((req) => bot.rename(req.params.id, req.body.label)));
+app.post('/api/sessions/:id/password', auth, wrap((req) => bot.issuePassword(req.params.id)));
+app.post('/api/sessions/:id/restart', auth, wrap((req) => bot.restart(req.params.id)));
+app.post('/api/sessions/:id/unlink', auth, wrap((req) => bot.unlink(req.params.id)));
+app.delete('/api/sessions/:id', auth, wrap((req) => bot.remove(req.params.id)));
+app.post('/api/sessions/:id/pair', auth, wrap(async (req) => ({ code: await bot.requestPair(req.params.id, req.body.number) })));
+app.get('/api/sessions/:id/qr', auth, wrap(async (req) => {
+  const s = bot.get(req.params.id);
+  if (!s) throw new Error('Session not found');
+  return { status: s.status, number: s.number, label: s.label, qr: s.qr ? await QRCode.toDataURL(s.qr, { margin: 1, scale: 8 }) : null };
+}));
+
+const settingsOut = (id, extra) => ({
+  ...settings.get(id), ...extra,
+  sessionId: id, sessionLabel: bot.get(id).label, sessionOwner: bot.get(id).number || ''
+});
+app.get('/api/settings', sessionAuth, (req, res) => res.json(settingsOut(req.sid, { isAdmin: req.isAdmin })));
+app.post('/api/settings', sessionAuth, (req, res) => {
+  settings.set(req.sid, req.body || {});
+  res.json(settingsOut(req.sid, { isAdmin: req.isAdmin }));
+});
+
+app.post('/api/upload', sessionAuth, (req, res) => {
+  const m = /^data:image\/(png|jpe?g|webp);base64,(.+)$/.exec(req.body.dataUrl || '');
+  if (!m) return res.status(400).json({ error: 'Send a png/jpg/webp image' });
+  const file = `${Date.now()}.${m[1] === 'jpeg' ? 'jpg' : m[1]}`;
+  fs.writeFileSync(path.join(settings.UPLOAD_DIR, file), Buffer.from(m[2], 'base64'));
+  res.json({ url: '/media/' + file });
+});
+
+
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => console.log('🌐 Web running on port', PORT));
+bot.init().catch((e) => console.error('Bot init failed', e));

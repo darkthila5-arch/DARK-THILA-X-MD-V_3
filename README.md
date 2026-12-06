@@ -1,0 +1,147 @@
+# DARK THILA X MD V_3
+
+Multi-session WhatsApp bot (Baileys) with a web panel: link numbers, manage sessions, and give every session its own settings + password.
+
+---
+
+## 1. Features
+- **Multi-session** – many WhatsApp numbers in one deployment (admin manages them at `/sessions`).
+- **Per-session settings** – bot name, footer, image, prefix, main owner, call-reject are separate for every session.
+- **Settings password via WhatsApp** – after a number is linked the bot sends the settings link + a password to that number's own chat.
+- **Auto menu** – drop a file in `commands/` and it shows up in the menu and on the website.
+- Group tools, YouTube / TikTok downloaders, owner commands, auto call reject.
+
+---
+
+## 2. Environment variables
+
+| Variable | Required | Description |
+|---|---|---|
+| `ADMIN_PASSWORD` | ✅ yes | Admin password for `/sessions` (and any session's settings). **Change it** – default is `admin123`. |
+| `DATA_DIR` | ✅ on Railway | Where sessions + settings are stored. Use `/data` and mount a Volume there. |
+| `MAIN_OWNER` | optional | Default main-owner number (e.g. `94771234567`) for new sessions. |
+| `PUBLIC_URL` | optional | Website URL used in the settings link (e.g. `https://mybot.up.railway.app`). Railway domain is detected automatically. |
+| `MAX_SESSIONS` | optional | Max number of sessions (default `10`). |
+| `PORT` | auto | Set by Railway. |
+
+---
+
+## 3. Deploy on Railway (step by step)
+
+1. **Push to GitHub**
+   - Extract the zip, then inside the `md-bot` folder:
+   ```bash
+   git init
+   git add .
+   git commit -m "init"
+   git branch -M main
+   git remote add origin https://github.com/YOURNAME/md-bot.git
+   git push -u origin main
+   ```
+   (`.gitignore` already excludes `node_modules`, `data`, `session`, `.env` – your WhatsApp login is never uploaded.)
+
+2. **Create the project** – [railway.app](https://railway.app) → *New Project* → *Deploy from GitHub repo* → pick the repo.
+
+3. **Variables** – service → *Variables* → add:
+   ```
+   ADMIN_PASSWORD=your-strong-password
+   DATA_DIR=/data
+   MAIN_OWNER=94771234567        (optional)
+   ```
+
+4. **Volume (important!)** – service → *Settings* → *Volumes* → *New Volume* → mount path `/data`.
+   Without this, every redeploy/restart deletes your WhatsApp sessions and settings and you must link again.
+
+5. **Domain** – service → *Settings* → *Networking* → *Generate Domain*.
+
+6. **Wait for the deploy** to finish (check *Deployments → Logs*; you should see `📦 Loaded … commands` and `🌐 Web running`).
+
+---
+
+## 4. Link a WhatsApp number
+
+1. Open `https://YOUR-DOMAIN/sessions` and log in with `ADMIN_PASSWORD`.
+2. A **Main** session already exists. To add more: type a label → **Create**.
+3. Press **🔗 Link** on the session. Choose:
+   - **QR Code** – WhatsApp → *Linked devices* → *Link a device* → scan, or
+   - **Pair Code** – enter the number with country code (no `+`), press *Get Pair Code*, then in WhatsApp choose *Link with phone number instead* and type the code.
+4. When it connects, the status turns **Online**.
+
+### What the bot sends after linking
+Two messages arrive in that number's **own chat** ("Message yourself"):
+1. 🔐 the **settings page link** – `https://YOUR-DOMAIN/settings?s=<sessionId>`
+2. 🔑 **Setting page password** – sent as a reply, in a copy-friendly block.
+
+Open the link, paste the password – that person can now edit **only that session's** settings.
+
+---
+
+## 5. Settings & passwords
+- Each session has its **own** settings page and its **own** password (stored hashed).
+- The **admin password** opens every session's settings (a session switcher appears at the top).
+- **Forgot the password?**
+  - Owner sends **`.panel`** in any chat → new link + password arrives in the bot number's inbox, or
+  - Admin: `/sessions` → **🔑 New password** (shown to admin and sent to the number if it is online).
+- A new password makes the old one stop working.
+- If a number is unlinked and a different one is linked, a fresh password is created and sent automatically.
+- 10 wrong passwords from one IP = 10-minute block.
+
+## 6. Session management (`/sessions`)
+| Button | What it does |
+|---|---|
+| 🔗 Link | QR / pair-code page for that session |
+| ⚙️ Settings | Open that session's settings page |
+| 🔑 New password | Generate + send a new settings password |
+| 🔄 Restart | Reconnect only that session (others stay online) |
+| ✏️ Rename | Change the label |
+| ⛓️‍💥 Unlink | Log the number out and show a fresh QR |
+| 🗑 Delete | Remove the session, its login and its settings (`main` cannot be deleted) |
+
+---
+
+## 7. Owners
+- **Session owner** = the number linked to that session (automatic).
+- **Main owner** = a separate number set in that session's Settings (or `MAIN_OWNER` default).
+- Both can use 🔒 owner commands in that session.
+
+## 8. Commands
+```
+main:     alive, ping, menu, owner
+group:    kick, add, promote, demote, mute, unmute, setname, setdesc, link, tagall, hidetag, leave
+download: song, video, tiktok
+owner:    setbotname, setfooter, block, unblock, restart, panel
+```
+Default prefix is `.` (changeable in Settings).
+
+### Add a new command
+1. Copy `commands/_template.js` into `commands/<folder>/yourcmd.js` (folder name = menu category; a new folder = a new category).
+2. Redeploy / restart. It appears in the menu and website automatically.
+3. Files starting with `_` are ignored.
+
+---
+
+## 9. Run locally
+```bash
+npm install
+ADMIN_PASSWORD=test npm start        # Windows PowerShell: $env:ADMIN_PASSWORD="test"; npm start
+```
+Open http://localhost:3000/sessions. Data is stored in `./data` (git-ignored). Needs Node 18+.
+
+---
+
+## 10. Troubleshooting
+| Problem | Fix |
+|---|---|
+| Linked again after every deploy | Volume missing – mount it at `/data` and set `DATA_DIR=/data`. |
+| No QR / "Waiting for QR…" | Wait ~10 s; press **Restart** on the session. |
+| Settings message didn't arrive | Check the bot number's own chat ("You"). Use `.panel` or admin **New password**. |
+| Link in the message shows `YOUR-DOMAIN` | Set `PUBLIC_URL` (or open `/sessions` once from the real domain, then **New password**). |
+| `Wrong password` | Use the *latest* password. Admin password always works. |
+| Too many attempts | Wait 10 minutes. |
+| `.song` / `.video` fail | YouTube changes often – update `@distube/ytdl-core` (`npm update @distube/ytdl-core`). |
+| Bot crashes with many sessions | Each session uses RAM; lower `MAX_SESSIONS` or upgrade the Railway plan. |
+
+## 11. Notes
+- Uses an **unofficial** WhatsApp library (Baileys) – there is always some risk of the number being banned. Don't spam; a spare number is safer.
+- Keep `ADMIN_PASSWORD` secret and never commit `data/` or `session/`.
+- Sessions list is in `data/sessions.json`, logins in `data/sessions/<id>/`, settings in `data/settings/<id>.json` – back these up if you move servers.

@@ -1,0 +1,81 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pair</title><link rel="stylesheet" href="/style.css"></head><body>
+<main class="wrap" style="max-width:520px">
+  <section id="login" class="glass center hide">
+    <div style="font-size:42px">🔒</div>
+    <h1 class="grad" style="font-size:22px;margin:6px 0 14px">Admin Login</h1>
+    <input id="pw" type="password" placeholder="Admin password" onkeydown="if(event.key==='Enter')doLogin()">
+    <button class="btn" style="width:100%" onclick="doLogin()">Login</button>
+    <p id="lmsg" class="msg err"></p>
+  </section>
+  <section id="main" class="glass center">
+    <h1 class="grad" style="font-size:26px">Link WhatsApp</h1>
+    <p style="margin-top:6px">Session: <b id="sname" style="color:#fff">…</b></p>
+
+    <div class="steps">
+      <div>Open WhatsApp on your phone</div>
+      <div>Settings → <b style="color:#fff">Linked devices</b> → Link a device</div>
+      <div>Scan the QR, or choose “Link with phone number”</div>
+    </div>
+
+    <div class="tabs">
+      <button id="t1" class="on" onclick="tab(1)">📷 QR Code</button>
+      <button id="t2" onclick="tab(2)">🔢 Pair Code</button>
+    </div>
+
+    <div id="p1">
+      <div id="qrbox" class="qrbox hide"><img id="qr" alt="QR"></div>
+      <div id="okbox" class="hide"><div class="done">✅</div><h3 style="margin-top:8px">Bot is linked &amp; online!</h3></div>
+      <p id="qrmsg" class="msg">Loading QR…</p>
+    </div>
+
+    <div id="p2" class="hide">
+      <label style="text-align:left">Phone number (country code, no + or spaces)</label>
+      <input id="num" type="tel" placeholder="94771234567">
+      <button class="btn" style="width:100%" onclick="pair()">Get Pair Code</button>
+      <div id="digits" class="digits"></div>
+      <button id="copy" class="btn ghost sm hide" onclick="copyCode()">📋 Copy code</button>
+      <p id="pmsg" class="msg"></p>
+      <p style="margin-top:8px">Enter this code in WhatsApp after choosing <b style="color:#fff">“Link with phone number instead”</b>.</p>
+    </div>
+  </section>
+</main>
+<script src="/app.js"></script>
+<script>
+mountNav('sessions');
+const SID=new URLSearchParams(location.search).get('s')||'main';
+fetch('/api/status').then(r=>r.json()).then(s=>setBrand(s.botName));
+let CODE='';
+function tab(n){
+  $('#p1').classList.toggle('hide',n!==1);$('#p2').classList.toggle('hide',n!==2);
+  $('#t1').classList.toggle('on',n===1);$('#t2').classList.toggle('on',n===2);
+}
+async function poll(){
+  try{
+    const j=await api('/api/sessions/'+encodeURIComponent(SID)+'/qr');
+    $('#login').classList.add('hide');$('#main').classList.remove('hide');
+    $('#sname').textContent=j.label+(j.number?' (+'+j.number+')':'');
+    const linked=j.status==='connected';
+    $('#okbox').classList.toggle('hide',!linked);
+    $('#qrbox').classList.toggle('hide',linked||!j.qr);
+    if(linked){$('#qrmsg').textContent='';return;}
+    if(j.qr){$('#qr').src=j.qr;$('#qrmsg').textContent='Scan this QR — it refreshes automatically';}
+    else $('#qrmsg').textContent='Waiting for QR… ('+j.status.replace('_',' ')+')';
+  }catch(e){
+    if(e.message==='Wrong password'||!sessionStorage.getItem('pw')){$('#main').classList.add('hide');$('#login').classList.remove('hide');}
+  }
+}
+function doLogin(){sessionStorage.setItem('pw',$('#pw').value);$('#lmsg').textContent='';poll().then(()=>{if(!$('#login').classList.contains('hide'))$('#lmsg').textContent='Wrong password';});}
+poll();setInterval(poll,3000);
+async function pair(){
+  $('#pmsg').className='msg';$('#pmsg').textContent='Requesting code…';
+  $('#digits').innerHTML='';$('#copy').classList.add('hide');
+  try{
+    const j=await api('/api/sessions/'+encodeURIComponent(SID)+'/pair',{method:'POST',body:JSON.stringify({number:$('#num').value})});
+    CODE=j.code;
+    $('#digits').innerHTML=[...CODE].map((c,i)=>`<span class="${c==='-'?'dash':''}" style="animation-delay:${i*60}ms">${c}</span>`).join('');
+    $('#copy').classList.remove('hide');$('#pmsg').textContent='';
+  }catch(e){$('#pmsg').className='msg err';$('#pmsg').textContent=e.message;}
+}
+function copyCode(){navigator.clipboard?.writeText(CODE.replace('-',''));toast('Code copied');}
+</script></body></html>

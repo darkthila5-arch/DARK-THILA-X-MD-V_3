@@ -1,0 +1,108 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Settings</title><link rel="stylesheet" href="/style.css"></head><body>
+<main class="wrap">
+
+  <section id="login" class="glass center" style="max-width:420px;margin:40px auto">
+    <div style="font-size:42px">🔒</div>
+    <h1 class="grad" style="font-size:22px;margin:6px 0 4px">Admin Login</h1>
+    <p style="margin-bottom:6px">Session: <b id="lsess" style="color:#fff">main</b></p>
+    <p style="margin-bottom:18px">Enter the <b style="color:#fff">settings password</b> the bot sent to your WhatsApp inbox (or the admin password).</p>
+    <input id="pw" type="password" placeholder="Admin password" onkeydown="if(event.key==='Enter')load()">
+    <button class="btn" style="width:100%" onclick="load()">Login</button>
+    <p id="lmsg" class="msg err"></p>
+  </section>
+
+  <div id="panel" class="grid2 hide">
+    <aside class="glass preview sticky">
+      <div id="switch" class="hide" style="margin-bottom:14px;text-align:left"><label>Session (admin)</label><select id="sel" onchange="location.search='?s='+this.value"></select></div>
+      <div class="ring"><div class="in" id="pAvatar">🤖</div></div>
+      <h3 class="grad" id="pName">—</h3>
+      <p id="pFooter" style="font-size:12px">—</p>
+      <div class="pill ok" style="margin-top:12px"><b></b><span>Live preview</span></div>
+      <div class="note" style="margin-top:16px;text-align:left">
+        🔗 <b>Session owner(s)</b><br><span id="sessNum">not linked</span>
+        <br><small>(the number linked to this session — always has owner access)</small>
+      </div>
+    </aside>
+
+    <div class="stack">
+      <section class="glass">
+        <h3 class="card-t">🤖 Bot identity</h3>
+        <label>Bot name</label><input id="botName" type="text" oninput="prev()">
+        <label>Footer text</label><input id="footer" type="text" oninput="prev()">
+        <label>Bot image (URL or upload)</label>
+        <input id="botImage" type="text" placeholder="https://…" oninput="prev()">
+        <input type="file" accept="image/*" onchange="up(this,'botImage')">
+        <label>Command prefix</label><input id="prefix" type="text" maxlength="3">
+      </section>
+
+      <section class="glass">
+        <h3 class="card-t">👑 Owner</h3>
+        <div class="note">The <b>main owner</b> is a separate person from the session owner. Both can use 🔒 owner commands.</div>
+        <label>Main owner number (country code, no +)</label>
+        <input id="mainOwner" type="tel" placeholder="94771234567">
+        <label>Main owner name</label><input id="ownerName" type="text">
+      </section>
+
+      <section class="glass">
+        <h3 class="card-t">📵 Call reject</h3>
+        <div class="row"><div><b>Auto reject calls</b><p>Reject incoming calls and send a message.</p></div>
+          <label class="switch" style="margin:0"><input type="checkbox" id="callReject"><i></i></label></div>
+        <label>Message</label><textarea id="rejectMsg" rows="3"></textarea>
+        <label>Image (URL or upload — empty = bot image)</label>
+        <input id="rejectImg" type="text" placeholder="https://…">
+        <input type="file" accept="image/*" onchange="up(this,'rejectImg')">
+      </section>
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn" onclick="save()">💾 Save settings</button>
+        <a class="btn ghost" href="/sessions">🔗 Manage sessions</a>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="/app.js"></script>
+<script>
+mountNav('sessions');
+const SID=new URLSearchParams(location.search).get('s')||'main';
+const Q='?s='+encodeURIComponent(SID);
+$('#lsess').textContent=SID;
+const F=['botName','footer','botImage','prefix','mainOwner','ownerName','rejectMsg','rejectImg'];
+function prev(){
+  $('#pName').textContent=$('#botName').value||'—';
+  $('#pFooter').textContent=$('#footer').value||'—';
+  avatarInto($('#pAvatar'),$('#botImage').value);
+}
+function fill(s){
+  F.forEach(k=>$('#'+k).value=s[k]||'');$('#callReject').checked=!!s.callReject;
+  $('#sessNum').textContent=s.sessionOwner?'+'+s.sessionOwner:'not linked yet';prev();
+}
+async function load(){
+  if($('#pw').value)sessionStorage.setItem('pw',$('#pw').value);
+  try{
+    const st=await api('/api/settings'+Q);
+    fill(st);
+    $('#login').classList.add('hide');$('#panel').classList.remove('hide');
+    setBrand(st.botName+' · '+st.sessionLabel);
+    if(st.isAdmin){try{const l=await api('/api/sessions');
+      $('#sel').innerHTML=l.sessions.map(x=>`<option value="${esc(x.id)}" ${x.id===SID?'selected':''}>${esc(x.label)}</option>`).join('');
+      $('#switch').classList.remove('hide');}catch(e){}}
+  }catch(e){sessionStorage.removeItem('pw');$('#lmsg').textContent=e.message;}
+}
+async function save(){
+  const b={};F.forEach(k=>b[k]=$('#'+k).value);b.callReject=$('#callReject').checked;
+  try{fill(await api('/api/settings'+Q,{method:'POST',body:JSON.stringify(b)}));toast('✅ Settings saved');}
+  catch(e){toast(e.message,'err');}
+}
+function up(inp,field){
+  const f=inp.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=async()=>{
+    try{const j=await api('/api/upload'+Q,{method:'POST',body:JSON.stringify({dataUrl:r.result})});
+      $('#'+field).value=j.url;prev();toast('Image uploaded — press Save');}
+    catch(e){toast(e.message,'err');}
+  };r.readAsDataURL(f);
+}
+if(sessionStorage.getItem('pw'))load();
+</script></body></html>

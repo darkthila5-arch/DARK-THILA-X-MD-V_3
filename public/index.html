@@ -1,0 +1,73 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MD Bot</title><link rel="stylesheet" href="/style.css"></head><body>
+<main class="wrap">
+  <section class="glass hero">
+    <div class="ring"><div class="in" id="avatar">🤖</div></div>
+    <h1 class="grad" id="name">…</h1>
+    <p class="tag">Multi-Device WhatsApp bot — fast, stable &amp; easy to use.</p>
+    <div class="pill wait" id="pill"><b></b><span>Checking…</span></div>
+    <div class="actions">
+      <a class="btn" href="/sessions">🔗 Sessions</a>
+      <a class="btn ghost" href="/settings">⚙️ Settings</a>
+    </div>
+  </section>
+
+  <section class="stats">
+    <div class="stat"><small>Status</small><b id="s1">—</b></div>
+    <div class="stat"><small>Uptime</small><b id="s2">—</b></div>
+    <div class="stat"><small>Prefix</small><b id="s3">—</b></div>
+    <div class="stat"><small>Commands</small><b id="s4">—</b></div>
+  </section>
+
+  <h2 class="sec">Features</h2>
+  <section class="feats">
+    <div class="feat"><em>👥</em><h3>Group tools</h3><p>Kick, add, promote, tagall, mute and more.</p></div>
+    <div class="feat"><em>⬇️</em><h3>Downloaders</h3><p>YouTube songs &amp; videos, TikTok without watermark.</p></div>
+    <div class="feat"><em>📵</em><h3>Call reject</h3><p>Auto reject calls with your own image + message.</p></div>
+    <div class="feat"><em>🔗</em><h3>Easy pairing</h3><p>Link with QR code or a pair code.</p></div>
+    <div class="feat"><em>🎨</em><h3>Custom branding</h3><p>Change name, footer and image from the site.</p></div>
+    <div class="feat"><em>👑</em><h3>Owner controls</h3><p>Main owner + session owner commands.</p></div>
+  </section>
+
+  <h2 class="sec">Commands</h2>
+  <div class="chips" id="tabs"></div>
+  <section class="cmdgrid" id="cmds"></section>
+
+  <h2 class="sec">Owners</h2>
+  <section class="owners">
+    <div class="owner"><div class="ic">👑</div><div><b id="mainOwner">—</b><span>Main owner</span></div></div>
+    <div class="owner"><div class="ic">🔗</div><div><b id="sessOwner">—</b><span>Session owner (linked number)</span></div></div>
+  </section>
+</main>
+<footer id="foot"></footer>
+
+<script src="/app.js"></script>
+<script>
+mountNav('home');
+let all = [], cat = null;
+function render() {
+  const cats = [...new Set(all.map(c => c.category))];
+  $('#tabs').innerHTML = cats.map(c => `<button class="chip ${c === cat ? 'on' : ''}" data-c="${esc(c)}">${esc(c)}</button>`).join('');
+  $('#cmds').innerHTML = all.filter(c => c.category === cat).map(c =>
+    `<div class="cmd"><code>${esc(PREFIX)}${esc(c.name)}</code>${c.owner ? '<span class="lock">🔒 owner</span>' : ''}<p>${esc(c.desc || '')}</p></div>`).join('');
+  document.querySelectorAll('.chip').forEach(b => b.onclick = () => { cat = b.dataset.c; render(); });
+}
+let PREFIX = '.';
+async function load() {
+  try {
+    const s = await (await fetch('/api/status')).json();
+    PREFIX = s.prefix; setBrand(s.botName);
+    $('#name').textContent = s.botName; $('#foot').textContent = s.footer;
+    avatarInto($('#avatar'), s.botImage);
+    const ok = s.status === 'connected';
+    $('#pill').className = 'pill ' + (ok ? 'ok' : 'wait');
+    $('#pill span').textContent = ok ? 'Online' : s.status.replace('_', ' ');
+    $('#s1').textContent = `${s.onlineCount}/${s.sessionCount} online`; $('#s2').textContent = fmtUp(s.uptime);
+    $('#s3').textContent = s.prefix; $('#s4').textContent = s.commandCount;
+    $('#mainOwner').textContent = s.ownerName; $('#sessOwner').textContent = ok ? 'Linked ✓' : 'Not linked';
+    if (!all.length) { all = await (await fetch('/api/commands')).json(); cat = all[0]?.category; }
+    render();
+  } catch (e) {}
+}
+load(); setInterval(load, 10000);
+</script></body></html>
