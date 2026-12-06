@@ -48,21 +48,23 @@ module.exports = {
     for (const c of commands) (cats[c.category] = cats[c.category] || []).push(c); // box order = folder order
     for (const k of Object.keys(cats)) cats[k].sort((a, b) => rank(a) - rank(b));   // command order inside a box
 
+    const up = process.uptime();
+    const upS = (up >= 86400 ? Math.floor(up / 86400) + 'd ' : '') + Math.floor((up % 86400) / 3600) + 'h ' + Math.floor((up % 3600) / 60) + 'm';
+
     let t =
       `✨ ${bold(s.botName)} ✨\n\n` +
-      `👑 ${bold('Owner')}  : ${s.ownerName}\n` +
-      `⚡ ${bold('Prefix')} : ${prefix}\n` +
-      `⏱ ${bold('Uptime')} : ${fmtUptime(process.uptime())}\n` +
-      `🕐 ${bold('Time')}   : ${time}\n` +
-      `📅 ${bold('Date')}   : ${date}\n` +
-      `📦 ${bold('Cmds')}   : ${commands.length}\n` +
-      `╭🍭🎀🕊️ ───────────●\n`;
+      `👑 ${bold('Owner')} : ${bold(s.ownerName)}\n` +
+      `⚡ ${bold('Prefix')} : ${bold(prefix)}\n` +
+      `📦 ${bold('Cmds')} : ${bold(String(commands.length))}\n` +
+      `🕐 ${bold(upS)}\n` +
+      `📅 ${bold(date)}\n` +
+      `┌🍭🎀🕊️ ──────────────────●\n`;
 
     for (const [cat, list] of Object.entries(cats)) {
       const [icon, title, deco] = CAT[cat] || ['📁', cat.toUpperCase(), '💗✨💥'];
       t += `\n┌${icon} ${bold(title)} ${deco} ●\n`;
       for (const c of list) t += `│ ◉ ${prefix}${c.name}${argsOf(c)}${c.owner ? ' 🔒' : ''}\n`;
-      t += `└──────────────●\n`;
+      t += `└────────────────●\n`;
     }
     t += `\n${s.footer}`;
     await sendCard(sock, jid, m, t);
