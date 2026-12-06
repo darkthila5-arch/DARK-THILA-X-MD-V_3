@@ -1,26 +1,68 @@
 const { fmtUptime, sendCard } = require('../../lib/helpers');
-const ICON = { Main: '🏠', Group: '👥', Download: '⬇️', Owner: '👑' };
+
+// category -> [icon, title, decoration]  (new folders get 📁 automatically)
+const CAT = {
+  Main:     ['⚙️', 'GENERAL',  '💗🍓💥'],
+  Group:    ['👥', 'GROUP',    '💗🌸💥'],
+  Download: ['📥', 'DOWNLOAD', '💗🧸💥'],
+  News:     ['📰', 'NEWS',     '💗🍯💥'],
+  Owner:    ['👑', 'OWNER',    '💗🔮💥']
+};
+// shown after the command name, e.g.  .song <name>   (a command's own `usage` field wins)
+const ARGS = {
+  tt: '<link>', fb: '<link>', ig: '<link>', tw: '<link>', pin: '<link>', tts: '<search>', apk: '<app name>',
+  song: '<name>', video: '<name>',
+  add: '<number>', setname: '<text>', setdesc: '<text>', setbotname: '<text>', setfooter: '<text>'
+};
+
+// 𝐁𝐎𝐋𝐃 𝐒𝐄𝐑𝐈𝐅 letters for the headings
+const bold = (t) => [...t].map((ch) => {
+  const c = ch.codePointAt(0);
+  if (c >= 65 && c <= 90) return String.fromCodePoint(0x1d400 + c - 65);
+  if (c >= 97 && c <= 122) return String.fromCodePoint(0x1d41a + c - 97);
+  if (c >= 48 && c <= 57) return String.fromCodePoint(0x1d7ce + c - 48);
+  return ch;
+}).join('');
+
+// order inside each box (commands not listed come after, alphabetically)
+const PREF = ['alive', 'ping', 'runtime', 'about', 'owner', 'status', 'tt', 'tts', 'fb', 'ig', 'tw', 'pin', 'song', 'video', 'apk',
+  'news', 'hiru', 'derana', 'itn', 'newson'];
+const rank = (c) => { const i = PREF.indexOf(c.name); return i < 0 ? 999 : i; };
+
+const argsOf = (c) => {
+  if (c.usage) { const a = c.usage.replace(/^\S+\s*/, '').trim(); if (a) return ' ' + a; }
+  return ARGS[c.name] ? ' ' + ARGS[c.name] : '';
+};
 
 module.exports = {
   name: 'menu',
   aliases: ['help', 'cmds'],
   desc: 'Show all commands',
   async run({ sock, jid, m, s, prefix, commands }) {
+    const tz = 'Asia/Colombo';
+    const now = new Date();
+    const date = now.toLocaleDateString('en-GB', { timeZone: tz, day: '2-digit', month: 'short', year: 'numeric' });
+    const time = now.toLocaleTimeString('en-US', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: true });
+
     const cats = {};
-    for (const c of commands) (cats[c.category] = cats[c.category] || []).push(c);
+    for (const c of commands) (cats[c.category] = cats[c.category] || []).push(c); // box order = folder order
+    for (const k of Object.keys(cats)) cats[k].sort((a, b) => rank(a) - rank(b));   // command order inside a box
 
     let t =
-      `╭───〔 ✦ *${s.botName}* ✦ 〕───╮\n` +
-      `│ 👑 Owner    : ${s.ownerName}\n` +
-      `│ ⚡ Prefix   : ${prefix}\n` +
-      `│ ⏱ Uptime   : ${fmtUptime(process.uptime())}\n` +
-      `│ 📦 Commands : ${commands.length}\n` +
-      `╰──────────────────╯\n`;
+      `✨ ${bold(s.botName)} ✨\n\n` +
+      `👑 ${bold('Owner')}  : ${s.ownerName}\n` +
+      `⚡ ${bold('Prefix')} : ${prefix}\n` +
+      `⏱ ${bold('Uptime')} : ${fmtUptime(process.uptime())}\n` +
+      `🕐 ${bold('Time')}   : ${time}\n` +
+      `📅 ${bold('Date')}   : ${date}\n` +
+      `📦 ${bold('Cmds')}   : ${commands.length}\n` +
+      `╭🍭🎀🕊️ ───────────●\n`;
 
     for (const [cat, list] of Object.entries(cats)) {
-      t += `\n┏━━ ${ICON[cat] || '📁'} *${cat.toUpperCase()}* ━━\n`;
-      for (const c of list) t += `┃ ➤ ${prefix}${c.name}${c.owner ? ' 🔒' : ''} — ${c.desc}\n`;
-      t += `┗━━━━━━━━━━━━━━\n`;
+      const [icon, title, deco] = CAT[cat] || ['📁', cat.toUpperCase(), '💗✨💥'];
+      t += `\n┌${icon} ${bold(title)} ${deco} ●\n`;
+      for (const c of list) t += `│ ◉ ${prefix}${c.name}${argsOf(c)}${c.owner ? ' 🔒' : ''}\n`;
+      t += `└──────────────●\n`;
     }
     t += `\n${s.footer}`;
     await sendCard(sock, jid, m, t);
