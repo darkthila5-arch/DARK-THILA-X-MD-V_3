@@ -9,7 +9,7 @@
     <p id="lmsg" class="msg err"></p>
   </section>
   <section id="main" class="glass center">
-    <a href="/sessions" class="mut" style="display:block;text-align:left;font-size:13px;margin-bottom:6px">← Sessions</a>
+    <div id="switch" class="hide" style="text-align:left;margin-bottom:6px"><label>Session</label><select id="sel" onchange="location.search='?s='+this.value"></select></div>
     <h1 class="grad" style="font-size:26px">Link WhatsApp</h1>
     <p style="margin-top:6px">Session: <b id="sname" style="color:#fff">…</b></p>
 
@@ -44,7 +44,7 @@
 </main>
 <script src="/app.js"></script>
 <script>
-mountNav('sessions');
+mountNav('pair');
 const SID=new URLSearchParams(location.search).get('s')||'main';
 fetch('/api/status').then(r=>r.json()).then(s=>setBrand(s.botName));
 let CODE='';
@@ -66,6 +66,9 @@ async function poll(){
     $('#login').classList.add('hide');$('#main').classList.remove('hide');
     if(!timer)timer=setInterval(poll,3000);
     $('#sname').textContent=j.label+(j.number?' (+'+j.number+')':'');
+    if(!window.__sw){window.__sw=1;api('/api/sessions').then(l=>{   // admin only: session switcher
+      $('#sel').innerHTML=l.sessions.map(x=>`<option value="${esc(x.id)}" ${x.id===SID?'selected':''}>${esc(x.label)}${x.number?' (+'+esc(x.number)+')':''}</option>`).join('');
+      $('#switch').classList.remove('hide');}).catch(()=>{});}
     const linked=j.status==='connected';
     const showQr=!linked&&j.status==='waiting_qr'&&!!j.qr;   // ignore stale QR while reconnecting
     $('#okbox').classList.toggle('hide',!linked);

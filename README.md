@@ -61,7 +61,7 @@ Multi-session WhatsApp bot (Baileys) with a web panel: link numbers, manage sess
 
 ## 4. Link a WhatsApp number
 
-1. Open `https://YOUR-DOMAIN/sessions` and log in with `ADMIN_PASSWORD`.
+1. Open `https://YOUR-DOMAIN/` (the Pair page is the home page) and log in with `ADMIN_PASSWORD`. Use the *Session* dropdown to pick a session, or manage them at `/sessions`.
 2. A **Main** session already exists. To add more: type a label → **Create**.
 3. Press **🔗 Link** on the session. Choose:
    - **QR Code** – WhatsApp → *Linked devices* → *Link a device* → scan, or

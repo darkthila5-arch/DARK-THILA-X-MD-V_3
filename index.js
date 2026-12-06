@@ -14,6 +14,8 @@ app.set('trust proxy', 1);
 app.use((req, res, next) => { urls.remember(req); next(); });
 app.use(express.json({ limit: '8mb' }));
 app.use('/media', express.static(settings.UPLOAD_DIR));
+// the Pair page is the home page
+app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'public', 'pair.html')));
 app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'] }));
 
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin123';
