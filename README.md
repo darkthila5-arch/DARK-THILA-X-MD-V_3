@@ -69,7 +69,7 @@ Anyone can open `https://YOUR-DOMAIN/` and create **their own bot session** – 
 2. They scan the **QR** or use a **Pair Code** (WhatsApp → *Linked devices*).
 3. When it connects, the bot sends **2 messages to that number's own chat** ("Message yourself"):
    - 🔐 the **settings page link** – `https://YOUR-DOMAIN/settings?s=<sessionId>`
-   - 🔑 **Setting page password** – sent as a reply
+   - 🔑 the **password alone** in its own message (easy to long-press → copy), followed by a reply to it saying **Setting page password**
 4. They open the link, enter the password, and can change **only their own session's** settings.
 
 Protections: max `MAX_PENDING` visitors linking at the same time (default 5), unfinished links are deleted after `PENDING_TTL_MIN` minutes (default 15), 5 new links / 5 pair-code requests per IP per hour, one WhatsApp number can't be linked twice.
