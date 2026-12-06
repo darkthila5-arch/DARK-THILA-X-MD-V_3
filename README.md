@@ -24,6 +24,10 @@ Multi-session WhatsApp bot (Baileys) with a web panel: link numbers, manage sess
 | `MAX_SESSIONS` | optional | Max number of sessions in total (default `10`). |
 | `MAX_PENDING` | optional | Visitors linking at the same time (default `5`). |
 | `PENDING_TTL_MIN` | optional | Minutes before an unfinished link is deleted (default `15`). |
+| `MAX_DL_MB` | optional | Biggest download the bot will fetch/send (default `100`). |
+| `DL_CONCURRENCY` | optional | Downloads running at the same time (default `2`). |
+| `YTDLP_COOKIES` / `YTDLP_COOKIES_B64` | optional | Browser cookies (Netscape `cookies.txt` text, or base64 of it) – makes **Instagram / Facebook** much more reliable on server IPs. |
+| `YTDLP_PATH` / `FFMPEG_PATH` | optional | Use your own yt-dlp / ffmpeg binaries (otherwise yt-dlp is downloaded automatically and ffmpeg comes from `ffmpeg-static`). |
 | `WA_VERSION` | optional | Force a WhatsApp Web version, e.g. `2,3000,1056658690` (only if `405 Connection Failure` persists). By default the current version is fetched automatically. |
 | `PORT` | auto | Set by Railway. |
 
@@ -109,10 +113,28 @@ Protections: max `MAX_PENDING` visitors linking at the same time (default 5), un
 ```
 main:     alive, ping, menu, owner
 group:    kick, add, promote, demote, mute, unmute, setname, setdesc, link, tagall, hidetag, leave
-download: song, video, tiktok
+download: song, video, tt, fb, ig
 owner:    setbotname, setfooter, block, unblock, restart (this session only), panel
 ```
 Default prefix is `.` (changeable in Settings).
+
+## 8a. Download commands (TikTok / Facebook / Instagram)
+```
+.tt <link>    TikTok        (aliases: .tiktok)
+.fb <link>    Facebook      (aliases: .facebook)
+.ig <link>    Instagram     (aliases: .instagram, .insta)
+```
+1. Send the command with a link. The bot checks it and sends a menu:
+   `1️⃣ Video · 2️⃣ Audio (MP3) · 3️⃣ Document (video file)`
+2. **Reply to that menu with a number** (in a private chat you can also just type the number). In groups the number must be a *reply* to the menu, and only the person who sent the command can use it.
+3. The menu stays active for 3 minutes, so you can ask for video and then audio from the same link.
+
+How it works / limits
+- TikTok: tikwm.com → falls back to yt-dlp. Facebook: yt-dlp → falls back to reading the page for HD/SD links. Instagram: yt-dlp.
+- yt-dlp is downloaded automatically on first use (kept in `DATA_DIR/bin`, refreshed every 3 days). Audio uses ffmpeg (`ffmpeg-static`).
+- Only **public** posts. **Instagram and Facebook often block server/datacenter IPs** (Railway included). If they fail, add `YTDLP_COOKIES` (export cookies.txt from a browser logged into a spare account).
+- Photo-only posts (no video) can't be downloaded.
+- Files above `MAX_DL_MB` are refused. Downloads are queued (`DL_CONCURRENCY`) to protect RAM.
 
 ### Add a new command
 1. Copy `commands/_template.js` into `commands/<folder>/yourcmd.js` (folder name = menu category; a new folder = a new category).
@@ -140,6 +162,7 @@ Open http://localhost:3000/sessions. Data is stored in `./data` (git-ignored). N
 | Link in the message shows `YOUR-DOMAIN` | Set `PUBLIC_URL` (or open `/sessions` once from the real domain, then **New password**). |
 | `Wrong password` (settings page) | Use the *latest* settings password from the WhatsApp inbox (or `.panel` for a new one). The admin password does not work there. |
 | Too many attempts | Wait 10 minutes. |
+| `.ig` / `.fb` say "Couldn't fetch" | The platform blocked the server IP, or the post is private. Set `YTDLP_COOKIES` (see section 8a) and try a public link. |
 | `.song` / `.video` fail | YouTube changes often – update `@distube/ytdl-core` (`npm update @distube/ytdl-core`). |
 | Bot crashes with many sessions | Each session uses RAM; lower `MAX_SESSIONS` or upgrade the Railway plan. |
 
