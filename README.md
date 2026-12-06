@@ -22,6 +22,7 @@ Multi-session WhatsApp bot (Baileys) with a web panel: link numbers, manage sess
 | `MAIN_OWNER` | optional | Default main-owner number (e.g. `94771234567`) for new sessions. |
 | `PUBLIC_URL` | optional | Website URL used in the settings link (e.g. `https://mybot.up.railway.app`). Railway domain is detected automatically. |
 | `MAX_SESSIONS` | optional | Max number of sessions (default `10`). |
+| `WA_VERSION` | optional | Force a WhatsApp Web version, e.g. `2,3000,1056658690` (only if `405 Connection Failure` persists). By default the current version is fetched automatically. |
 | `PORT` | auto | Set by Railway. |
 
 ---
@@ -133,6 +134,7 @@ Open http://localhost:3000/sessions. Data is stored in `./data` (git-ignored). N
 | Problem | Fix |
 |---|---|
 | Linked again after every deploy | Volume missing – mount it at `/data` and set `DATA_DIR=/data`. |
+| `405 Connection Failure`, no QR | WhatsApp rejected an outdated client version. The bot now fetches the current version from web.whatsapp.com automatically (log: `[wa-version] using …`). If it still fails, set `WA_VERSION` and press **Get new QR**. |
 | No QR / "Waiting for QR…" | Wait ~10 s; press **Restart** on the session. |
 | Settings message didn't arrive | Check the bot number's own chat ("You"). Use `.panel` or admin **New password**. |
 | Link in the message shows `YOUR-DOMAIN` | Set `PUBLIC_URL` (or open `/sessions` once from the real domain, then **New password**). |
