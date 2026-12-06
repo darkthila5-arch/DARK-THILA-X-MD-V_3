@@ -73,13 +73,13 @@ Two messages arrive in that number's **own chat** ("Message yourself"):
 1. 🔐 the **settings page link** – `https://YOUR-DOMAIN/settings?s=<sessionId>`
 2. 🔑 **Setting page password** – sent as a reply, in a copy-friendly block.
 
-Open the link, paste the password – that person can now edit **only that session's** settings.
+Open the link, paste the password – that person can edit **only that session's** settings (no admin menu is shown there).
 
 ---
 
 ## 5. Settings & passwords
 - Each session has its **own** settings page and its **own** password (stored hashed).
-- The **admin password** opens every session's settings (a session switcher appears at the top).
+- The **admin password does NOT open the settings page.** Only the session owner (who got the password in their WhatsApp inbox) can change that session's settings. The admin only manages sessions at `/sessions` and can issue a new password (**🔑 New password**).
 - **Forgot the password?**
   - Owner sends **`.panel`** in any chat → new link + password arrives in the bot number's inbox, or
   - Admin: `/sessions` → **🔑 New password** (shown to admin and sent to the number if it is online).
@@ -138,7 +138,7 @@ Open http://localhost:3000/sessions. Data is stored in `./data` (git-ignored). N
 | No QR / "Waiting for QR…" | Wait ~10 s; press **Restart** on the session. |
 | Settings message didn't arrive | Check the bot number's own chat ("You"). Use `.panel` or admin **New password**. |
 | Link in the message shows `YOUR-DOMAIN` | Set `PUBLIC_URL` (or open `/sessions` once from the real domain, then **New password**). |
-| `Wrong password` | Use the *latest* password. Admin password always works. |
+| `Wrong password` (settings page) | Use the *latest* settings password from the WhatsApp inbox (or `.panel` for a new one). The admin password does not work there. |
 | Too many attempts | Wait 10 minutes. |
 | `.song` / `.video` fail | YouTube changes often – update `@distube/ytdl-core` (`npm update @distube/ytdl-core`). |
 | Bot crashes with many sessions | Each session uses RAM; lower `MAX_SESSIONS` or upgrade the Railway plan. |

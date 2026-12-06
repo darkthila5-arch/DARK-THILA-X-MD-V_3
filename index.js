@@ -26,8 +26,8 @@ const isAdmin = (req) => crypto.timingSafeEqual(sha(req.headers['x-admin-passwor
 // brute-force guard: 10 wrong passwords / 10 min / IP
 const fails = new Map();
 const blocked = (req) => (fails.get(req.ip)?.n >= 10 && fails.get(req.ip).until > Date.now());
-const fail = (req, res) => {
-  if (!req.headers['x-admin-password']) return res.status(401).json({ error: 'Wrong password' }); // no password sent = not an attempt
+const fail = (req, res, counted) => {
+  if (!counted && !req.headers['x-admin-password']) return res.status(401).json({ error: 'Wrong password' }); // no password sent = not an attempt
   const f = fails.get(req.ip);
   const n = f && f.until > Date.now() ? f.n + 1 : 1;
   fails.set(req.ip, { n, until: f && f.until > Date.now() ? f.until : Date.now() + 10 * 60 * 1000 });
@@ -40,13 +40,15 @@ const auth = (req, res, next) => {
   if (blocked(req)) return tooMany(res);
   return isAdmin(req) ? next() : fail(req, res);
 };
-// admin password OR that session's own settings password  (?s=<sessionId>, default main)
+// settings page: ONLY that session's own password (sent to the owner's WhatsApp inbox). Admin password does not open it.
 const sessionAuth = (req, res, next) => {
   if (blocked(req)) return tooMany(res);
   const id = String(req.query.s || 'main');
   if (!bot.get(id)) return res.status(404).json({ error: 'Session not found' });
-  if (isAdmin(req) || bot.checkPassword(id, req.headers['x-admin-password'])) { req.sid = id; req.isAdmin = isAdmin(req); return next(); }
-  return fail(req, res);
+  const pw = req.headers['x-session-password'];
+  if (!pw) return res.status(401).json({ error: 'Wrong password' }); // no password sent = not an attempt
+  if (bot.checkPassword(id, pw)) { req.sid = id; return next(); }
+  return fail(req, res, true);
 };
 const wrap = (fn) => async (req, res) => {
   try { res.json((await fn(req)) ?? { ok: true }); }
@@ -88,10 +90,10 @@ const settingsOut = (id, extra) => ({
   ...settings.get(id), ...extra,
   sessionId: id, sessionLabel: bot.get(id).label, sessionOwner: bot.get(id).number || ''
 });
-app.get('/api/settings', sessionAuth, (req, res) => res.json(settingsOut(req.sid, { isAdmin: req.isAdmin })));
+app.get('/api/settings', sessionAuth, (req, res) => res.json(settingsOut(req.sid)));
 app.post('/api/settings', sessionAuth, (req, res) => {
   settings.set(req.sid, req.body || {});
-  res.json(settingsOut(req.sid, { isAdmin: req.isAdmin }));
+  res.json(settingsOut(req.sid));
 });
 
 app.post('/api/upload', sessionAuth, (req, res) => {

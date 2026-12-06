@@ -19,12 +19,12 @@ function toast(msg, type = 'ok') {
   setTimeout(() => t.remove(), 3200);
 }
 
-function mountNav(active) {
+function mountNav(active, showLinks = true) {
   document.body.insertAdjacentHTML('afterbegin',
     `<div class="bg"><i></i><i></i><i></i></div>
      <header class="nav">
        <a class="brand" href="/"><div class="logo">⚡</div><span id="brandName">MD BOT</span></a>
-       <nav class="links">
+       <nav class="links ${showLinks ? '' : 'hide'}">
          <a href="/" class="${active === 'pair' ? 'on' : ''}">Pair</a>
          <a href="/sessions" class="${active === 'sessions' ? 'on' : ''}">Sessions</a>
          <a href="/settings" class="${active === 'settings' ? 'on' : ''}">Settings</a>
