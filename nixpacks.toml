@@ -1,0 +1,6 @@
+# Railway: use "npm install" (works even when package-lock.json is out of sync) instead of "npm ci"
+[phases.install]
+cmds = ["npm install --omit=dev --no-audit --no-fund"]
+
+[start]
+cmd = "node index.js"
