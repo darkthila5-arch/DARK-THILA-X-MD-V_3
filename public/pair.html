@@ -9,6 +9,7 @@
     <p id="lmsg" class="msg err"></p>
   </section>
   <section id="main" class="glass center">
+    <a href="/sessions" class="mut" style="display:block;text-align:left;font-size:13px;margin-bottom:6px">← Sessions</a>
     <h1 class="grad" style="font-size:26px">Link WhatsApp</h1>
     <p style="margin-top:6px">Session: <b id="sname" style="color:#fff">…</b></p>
 
@@ -27,6 +28,7 @@
       <div id="qrbox" class="qrbox hide"><img id="qr" alt="QR"></div>
       <div id="okbox" class="hide"><div class="done">✅</div><h3 style="margin-top:8px">Bot is linked &amp; online!</h3></div>
       <p id="qrmsg" class="msg">Loading QR…</p>
+      <button id="newqr" class="btn sm" style="margin-top:8px" onclick="newQR()">📷 Get new QR</button>
     </div>
 
     <div id="p2" class="hide">
@@ -50,23 +52,45 @@ function tab(n){
   $('#p1').classList.toggle('hide',n!==1);$('#p2').classList.toggle('hide',n!==2);
   $('#t1').classList.toggle('on',n===1);$('#t2').classList.toggle('on',n===2);
 }
+let timer=null;
+function stop(){clearInterval(timer);timer=null;}
+function showLogin(msg){
+  stop();$('#main').classList.add('hide');$('#login').classList.remove('hide');$('#lmsg').textContent=msg||'';
+}
+const HINT={starting:'Starting session…',connecting:'Connecting to WhatsApp…',reconnecting:'Reconnecting… if this stays long, press “Get new QR”',
+  error:'Could not start the session. Retrying… (press “Get new QR”)',waiting_qr:'Waiting for QR…'};
 async function poll(){
+  if(!sessionStorage.getItem('pw'))return showLogin();      // never poll without a password (avoids lock-out)
   try{
     const j=await api('/api/sessions/'+encodeURIComponent(SID)+'/qr');
     $('#login').classList.add('hide');$('#main').classList.remove('hide');
+    if(!timer)timer=setInterval(poll,3000);
     $('#sname').textContent=j.label+(j.number?' (+'+j.number+')':'');
     const linked=j.status==='connected';
+    const showQr=!linked&&j.status==='waiting_qr'&&!!j.qr;   // ignore stale QR while reconnecting
     $('#okbox').classList.toggle('hide',!linked);
-    $('#qrbox').classList.toggle('hide',linked||!j.qr);
-    if(linked){$('#qrmsg').textContent='';return;}
-    if(j.qr){$('#qr').src=j.qr;$('#qrmsg').textContent='Scan this QR — it refreshes automatically';}
-    else $('#qrmsg').textContent='Waiting for QR… ('+j.status.replace('_',' ')+')';
+    $('#qrbox').classList.toggle('hide',!showQr);
+    $('#newqr').classList.toggle('hide',linked);
+    if(linked){$('#qrmsg').className='msg';$('#qrmsg').textContent='';return;}
+    $('#qrmsg').className='msg';
+    if(showQr){$('#qr').src=j.qr;$('#qrmsg').textContent='Scan this QR — it refreshes automatically';}
+    else $('#qrmsg').textContent=HINT[j.status]||('Status: '+j.status);
+    if(!showQr&&j.error){$('#qrmsg').textContent+=' · last error: '+j.error;}
   }catch(e){
-    if(e.message==='Wrong password'||!sessionStorage.getItem('pw')){$('#main').classList.add('hide');$('#login').classList.remove('hide');}
+    if(e.message==='Wrong password'||/^Too many/.test(e.message)){sessionStorage.removeItem('pw');showLogin(e.message);}
+    else if(e.message==='Session not found'){stop();$('#qrmsg').className='msg err';$('#qrmsg').textContent='This session does not exist. Go back to Sessions.';}
+    else{$('#qrmsg').className='msg err';$('#qrmsg').textContent='Connection problem: '+e.message+' (retrying…)';if(!timer)timer=setInterval(poll,3000);}
   }
 }
-function doLogin(){sessionStorage.setItem('pw',$('#pw').value);$('#lmsg').textContent='';poll().then(()=>{if(!$('#login').classList.contains('hide'))$('#lmsg').textContent='Wrong password';});}
-poll();setInterval(poll,3000);
+function doLogin(){sessionStorage.setItem('pw',$('#pw').value);$('#lmsg').textContent='';poll();}
+async function newQR(){
+  const b=$('#newqr');b.disabled=true;$('#qrbox').classList.add('hide');
+  $('#qrmsg').className='msg';$('#qrmsg').textContent='Requesting a new QR…';
+  try{await api('/api/sessions/'+encodeURIComponent(SID)+'/restart',{method:'POST'});toast('Restarted — QR will appear in a few seconds');}
+  catch(e){toast(e.message,'err');}
+  b.disabled=false;setTimeout(poll,1500);
+}
+poll();
 async function pair(){
   $('#pmsg').className='msg';$('#pmsg').textContent='Requesting code…';
   $('#digits').innerHTML='';$('#copy').classList.add('hide');

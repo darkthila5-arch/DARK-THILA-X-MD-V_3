@@ -25,6 +25,7 @@ const isAdmin = (req) => crypto.timingSafeEqual(sha(req.headers['x-admin-passwor
 const fails = new Map();
 const blocked = (req) => (fails.get(req.ip)?.n >= 10 && fails.get(req.ip).until > Date.now());
 const fail = (req, res) => {
+  if (!req.headers['x-admin-password']) return res.status(401).json({ error: 'Wrong password' }); // no password sent = not an attempt
   const f = fails.get(req.ip);
   const n = f && f.until > Date.now() ? f.n + 1 : 1;
   fails.set(req.ip, { n, until: f && f.until > Date.now() ? f.until : Date.now() + 10 * 60 * 1000 });
@@ -78,7 +79,7 @@ app.post('/api/sessions/:id/pair', auth, wrap(async (req) => ({ code: await bot.
 app.get('/api/sessions/:id/qr', auth, wrap(async (req) => {
   const s = bot.get(req.params.id);
   if (!s) throw new Error('Session not found');
-  return { status: s.status, number: s.number, label: s.label, qr: s.qr ? await QRCode.toDataURL(s.qr, { margin: 1, scale: 8 }) : null };
+  return { status: s.status, number: s.number, label: s.label, error: s.lastError || null, qr: s.qr ? await QRCode.toDataURL(s.qr, { margin: 1, scale: 8 }) : null };
 }));
 
 const settingsOut = (id, extra) => ({
