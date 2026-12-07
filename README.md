@@ -9,6 +9,7 @@ Multi-session WhatsApp bot (Baileys) with a web panel: link numbers, manage sess
 - **Per-session settings** – bot name, footer, image, prefix, main owner, call-reject are separate for every session.
 - **Settings password via WhatsApp** – after a number is linked the bot sends the settings link + a password to that number's own chat.
 - **Auto menu** – drop a file in `commands/` and it shows up in the menu and on the website.
+- **Anti-delete** – deleted messages (text, photo, video, voice, sticker, file, location, contact, view-once) are sent back to your inbox with the sender's details. `.antidelete on|off|inbox|chat` or the settings page.
 - Group tools, YouTube / TikTok downloaders, owner commands, auto call reject.
 
 ---
@@ -29,6 +30,7 @@ Multi-session WhatsApp bot (Baileys) with a web panel: link numbers, manage sess
 | `YTDLP_COOKIES` / `YTDLP_COOKIES_B64` | optional | Browser cookies (Netscape `cookies.txt` text, or base64 of it) – makes **Instagram / Facebook** much more reliable on server IPs. |
 | `YTDLP_PATH` / `FFMPEG_PATH` | optional | Use your own yt-dlp / ffmpeg binaries (otherwise yt-dlp is downloaded automatically and ffmpeg comes from `ffmpeg-static`). |
 | `WA_VERSION` | optional | Force a WhatsApp Web version, e.g. `2,3000,1056658690` (only if `405 Connection Failure` persists). By default the current version is fetched automatically. |
+| `ANTIDELETE_MAX_MB` / `ANTIDELETE_TTL_H` / `ANTIDELETE_MAX_MSGS` / `TIMEZONE` | optional | Anti-delete: biggest media file saved (default `25` MB), hours messages are remembered (default `6`), max remembered messages per session (default `2000`), time zone shown in details (default `Asia/Colombo`). |
 | `PORT` | auto | Set by Railway. |
 
 ---

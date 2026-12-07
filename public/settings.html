@@ -53,6 +53,14 @@
         <input type="file" accept="image/*" onchange="up(this,'rejectImg')">
       </section>
 
+      <section class="glass">
+        <h3 class="card-t">🛡️ Anti-delete</h3>
+        <div class="row"><div><b>Recover deleted messages</b><p>When someone deletes a message (any type: text, photo, video, voice, sticker, file…) the bot sends it back with the sender's details.</p></div>
+          <label class="switch" style="margin:0"><input type="checkbox" id="antidelete"><i></i></label></div>
+        <label>Send recovered messages to</label>
+        <select id="antideleteDest"><option value="inbox">📥 My inbox (bot number's own chat)</option><option value="chat">💬 The same chat</option></select>
+      </section>
+
       <div style="display:flex;gap:10px;flex-wrap:wrap">
         <button class="btn" onclick="save()">💾 Save settings</button>
         <a class="btn ghost" href="/sessions">🔗 Manage sessions</a>
@@ -69,14 +77,14 @@ const Q='?s='+encodeURIComponent(SID);
 const KEY='spw:'+SID;                                   // this session's password (kept separate from the admin password)
 const sapi=(path,opt={})=>api(path,{...opt,headers:{'x-session-password':sessionStorage.getItem(KEY)||''}});
 $('#lsess').textContent=SID;
-const F=['botName','footer','botImage','prefix','mainOwner','ownerName','rejectMsg','rejectImg'];
+const F=['botName','footer','botImage','prefix','mainOwner','ownerName','rejectMsg','rejectImg','antideleteDest'];
 function prev(){
   $('#pName').textContent=$('#botName').value||'—';
   $('#pFooter').textContent=$('#footer').value||'—';
   avatarInto($('#pAvatar'),$('#botImage').value);
 }
 function fill(s){
-  F.forEach(k=>$('#'+k).value=s[k]||'');$('#callReject').checked=!!s.callReject;
+  F.forEach(k=>$('#'+k).value=s[k]||'');$('#callReject').checked=!!s.callReject;$('#antidelete').checked=!!s.antidelete;
   $('#sessNum').textContent=s.sessionOwner?'+'+s.sessionOwner:'not linked yet';prev();
 }
 async function load(){
@@ -89,7 +97,7 @@ async function load(){
   }catch(e){sessionStorage.removeItem(KEY);$('#lmsg').textContent=e.message;}
 }
 async function save(){
-  const b={};F.forEach(k=>b[k]=$('#'+k).value);b.callReject=$('#callReject').checked;
+  const b={};F.forEach(k=>b[k]=$('#'+k).value);b.callReject=$('#callReject').checked;b.antidelete=$('#antidelete').checked;
   try{fill(await sapi('/api/settings'+Q,{method:'POST',body:JSON.stringify(b)}));toast('✅ Settings saved');}
   catch(e){toast(e.message,'err');}
 }
