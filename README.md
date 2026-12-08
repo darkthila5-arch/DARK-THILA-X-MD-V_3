@@ -9,6 +9,7 @@ Multi-session WhatsApp bot (Baileys) with a web panel: link numbers, manage sess
 - **Per-session settings** – bot name, footer, image, prefix, main owner, call-reject are separate for every session.
 - **Settings password via WhatsApp** – after a number is linked the bot sends the settings link + a password to that number's own chat.
 - **Auto menu** – drop a file in `commands/` and it shows up in the menu and on the website.
+- **View-once saver** – the linked number's owner replies (emoji or any text) to a view-once photo / video / voice note and it is sent to their own inbox, silently (nothing is sent in the chat). `.viewonce on|off` or the settings page.
 - **Anti-delete** – deleted messages (text, photo, video, voice, sticker, file, location, contact, view-once) are sent back to your inbox with the sender's details. `.antidelete on|off|inbox|chat` or the settings page.
 - Group tools, YouTube / TikTok downloaders, owner commands, auto call reject.
 
@@ -31,6 +32,7 @@ Multi-session WhatsApp bot (Baileys) with a web panel: link numbers, manage sess
 | `YTDLP_PATH` / `FFMPEG_PATH` | optional | Use your own yt-dlp / ffmpeg binaries (otherwise yt-dlp is downloaded automatically and ffmpeg comes from `ffmpeg-static`). |
 | `WA_VERSION` | optional | Force a WhatsApp Web version, e.g. `2,3000,1056658690` (only if `405 Connection Failure` persists). By default the current version is fetched automatically. |
 | `ANTIDELETE_MAX_MB` / `ANTIDELETE_TTL_H` / `ANTIDELETE_MAX_MSGS` / `TIMEZONE` | optional | Anti-delete: biggest media file saved (default `25` MB), hours messages are remembered (default `6`), max remembered messages per session (default `2000`), time zone shown in details (default `Asia/Colombo`). |
+| `VIEWONCE_MAX_MB` / `VIEWONCE_TTL_H` / `VIEWONCE_MAX_MSGS` | optional | View-once saver: biggest file saved (default `25` MB), hours a view-once is kept (default `12`), max kept per session (default `200`). |
 | `PORT` | auto | Set by Railway. |
 
 ---
