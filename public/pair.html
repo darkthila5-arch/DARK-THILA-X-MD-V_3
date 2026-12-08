@@ -97,7 +97,7 @@ async function poll(){
     if(j.linked){
       view('done');$('#set').href='/settings?s='+encodeURIComponent(L().id);
       if(j.fallback)window.__fb=j.fallback;
-      if(window.__fb){$('#set').href=window.__fb.link;$('#creds').classList.remove('hide');
+      if(window.__fb){$('#set').href=window.__fb.link;try{sessionStorage.setItem('spw:'+L().id,window.__fb.password);}catch(e){}$('#creds').classList.remove('hide');
         $('#creds').innerHTML='🔑 <b>Your settings details</b> (save them now — shown only once on this page)<br><b>Password:</b> <code style="user-select:all;font-size:16px">'+esc(window.__fb.password)+'</code><br><small>Settings link: '+esc(window.__fb.link)+'</small>';}
       $('#dmsg').textContent=j.delivered?'✅ Also sent to your WhatsApp inbox.':(j.welcomed?'⚠️ Could not send to your WhatsApp inbox'+(j.welcomeError?' ('+j.welcomeError+')':'')+' — use the details above.':'Sending to your WhatsApp inbox too…');
       if(j.welcomed)stop();

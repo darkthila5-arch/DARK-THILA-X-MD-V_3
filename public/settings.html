@@ -6,7 +6,7 @@
     <div style="font-size:42px">🔒</div>
     <h1 class="grad" style="font-size:22px;margin:6px 0 4px">Admin Login</h1>
     <p style="margin-bottom:6px">Session: <b id="lsess" style="color:#fff">main</b></p>
-    <p style="margin-bottom:18px">Enter the <b style="color:#fff">settings password</b> the bot sent to your WhatsApp inbox.</p>
+    <p style="margin-bottom:18px">Enter your <b style="color:#fff">settings password</b> (shown on the link page right after linking, or sent to your WhatsApp inbox). Lost it? Send <b style="color:#fff">.panel</b> from your bot number.</p>
     <input id="pw" type="password" placeholder="Settings password" onkeydown="if(event.key==='Enter')load()">
     <button class="btn" style="width:100%" onclick="load()">Login</button>
     <p id="lmsg" class="msg err"></p>
@@ -63,6 +63,9 @@
         <h3 class="card-t">🛡️ Anti-delete</h3>
         <div class="row"><div><b>Recover deleted messages</b><p>When someone deletes a message (any type: text, photo, video, voice, sticker, file…) the bot sends it back with the sender's details.</p></div>
           <label class="switch" style="margin:0"><input type="checkbox" id="antidelete"><i></i></label></div>
+        <label>Forward to number (optional — country code, no +)</label>
+        <input id="forwardTo" type="tel" placeholder="empty = bot number's own inbox">
+        <div class="note">Deleted messages <b>and</b> saved view-once media are sent to this number's chat instead of the bot number's own inbox. Use this if “Message yourself” does not receive anything.</div>
         <label>Send recovered messages to</label>
         <select id="antideleteDest"><option value="inbox">📥 My inbox (bot number's own chat)</option><option value="chat">💬 The same chat</option></select>
       </section>
@@ -83,7 +86,7 @@ const Q='?s='+encodeURIComponent(SID);
 const KEY='spw:'+SID;                                   // this session's password (kept separate from the admin password)
 const sapi=(path,opt={})=>api(path,{...opt,headers:{'x-session-password':sessionStorage.getItem(KEY)||''}});
 $('#lsess').textContent=SID;
-const F=['botName','footer','botImage','prefix','mainOwner','ownerName','rejectMsg','rejectImg','antideleteDest'];
+const F=['botName','footer','botImage','prefix','mainOwner','ownerName','rejectMsg','rejectImg','antideleteDest','forwardTo'];
 function prev(){
   $('#pName').textContent=$('#botName').value||'—';
   $('#pFooter').textContent=$('#footer').value||'—';
