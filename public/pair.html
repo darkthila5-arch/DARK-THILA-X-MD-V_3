@@ -95,6 +95,7 @@ async function poll(){
     const j=await lapi(LP()+'/status');
     if(j.linked){
       view('done');$('#set').href='/settings?s='+encodeURIComponent(L().id);
+      if(j.fallback){$('#set').href=j.fallback.link;$('#dmsg').innerHTML='⚠️ WhatsApp did not accept the message, so save these now (shown only once):<br><b>Password:</b> <code style="user-select:all">'+esc(j.fallback.password)+'</code><br><small>Settings link: '+esc(j.fallback.link)+'</small>';stop();return;}
       $('#dmsg').textContent=j.welcomed?'✅ Settings link and password sent to your WhatsApp inbox.':'Sending your settings link and password…';
       if(j.welcomed)stop();
       return;
