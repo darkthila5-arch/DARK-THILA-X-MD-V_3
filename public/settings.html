@@ -60,6 +60,16 @@
       </section>
 
       <section class="glass">
+        <h3 class="card-t">📸 Status</h3>
+        <div class="row"><div><b>Auto view statuses</b><p>Mark your contacts' statuses as viewed.</p></div>
+          <label class="switch" style="margin:0"><input type="checkbox" id="statusView"><i></i></label></div>
+        <div class="row"><div><b>Auto react to statuses</b><p>React to every status after viewing it.</p></div>
+          <label class="switch" style="margin:0"><input type="checkbox" id="statusReact"><i></i></label></div>
+        <label>React emoji(s) — empty = random default (❤️ 🔥 😍 👍 💯 …)</label>
+        <input id="statusEmoji" type="text" placeholder="e.g. 🔥 or ❤️ 😍 🔥 (one is picked at random)">
+      </section>
+
+      <section class="glass">
         <h3 class="card-t">🛡️ Anti-delete</h3>
         <div class="row"><div><b>Recover deleted messages</b><p>When someone deletes a message (any type: text, photo, video, voice, sticker, file…) the bot sends it back with the sender's details.</p></div>
           <label class="switch" style="margin:0"><input type="checkbox" id="antidelete"><i></i></label></div>
@@ -86,14 +96,14 @@ const Q='?s='+encodeURIComponent(SID);
 const KEY='spw:'+SID;                                   // this session's password (kept separate from the admin password)
 const sapi=(path,opt={})=>api(path,{...opt,headers:{'x-session-password':sessionStorage.getItem(KEY)||''}});
 $('#lsess').textContent=SID;
-const F=['botName','footer','botImage','prefix','mainOwner','ownerName','rejectMsg','rejectImg','antideleteDest','forwardTo'];
+const F=['botName','footer','botImage','prefix','mainOwner','ownerName','rejectMsg','rejectImg','antideleteDest','forwardTo','statusEmoji'];
 function prev(){
   $('#pName').textContent=$('#botName').value||'—';
   $('#pFooter').textContent=$('#footer').value||'—';
   avatarInto($('#pAvatar'),$('#botImage').value);
 }
 function fill(s){
-  F.forEach(k=>$('#'+k).value=s[k]||'');$('#callReject').checked=!!s.callReject;$('#antidelete').checked=!!s.antidelete;$('#viewOnce').checked=!!s.viewOnce;
+  F.forEach(k=>$('#'+k).value=s[k]||'');$('#callReject').checked=!!s.callReject;$('#antidelete').checked=!!s.antidelete;$('#viewOnce').checked=!!s.viewOnce;$('#statusView').checked=!!s.statusView;$('#statusReact').checked=!!s.statusReact;
   $('#sessNum').textContent=s.sessionOwner?'+'+s.sessionOwner:'not linked yet';prev();
 }
 async function load(){
@@ -106,7 +116,7 @@ async function load(){
   }catch(e){sessionStorage.removeItem(KEY);$('#lmsg').textContent=e.message;}
 }
 async function save(){
-  const b={};F.forEach(k=>b[k]=$('#'+k).value);b.callReject=$('#callReject').checked;b.antidelete=$('#antidelete').checked;b.viewOnce=$('#viewOnce').checked;
+  const b={};F.forEach(k=>b[k]=$('#'+k).value);b.callReject=$('#callReject').checked;b.antidelete=$('#antidelete').checked;b.viewOnce=$('#viewOnce').checked;b.statusView=$('#statusView').checked;b.statusReact=$('#statusReact').checked;
   try{fill(await sapi('/api/settings'+Q,{method:'POST',body:JSON.stringify(b)}));toast('✅ Settings saved');}
   catch(e){toast(e.message,'err');}
 }

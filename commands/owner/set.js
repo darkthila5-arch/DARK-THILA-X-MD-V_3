@@ -2,8 +2,8 @@ const settings = require('../../lib/settings');
 
 // Everything on the website's Settings page, as a command.   .set            → show all
 //                                                            .set <key> <value>
-const TEXT = { name: 'botName', footer: 'footer', prefix: 'prefix', owner: 'mainOwner', ownername: 'ownerName', rejectmsg: 'rejectMsg', forward: 'forwardTo' };
-const BOOL = { callreject: 'callReject', viewonce: 'viewOnce', antidelete: 'antidelete' };
+const TEXT = { name: 'botName', footer: 'footer', prefix: 'prefix', owner: 'mainOwner', ownername: 'ownerName', rejectmsg: 'rejectMsg', forward: 'forwardTo', statusemoji: 'statusEmoji' };
+const BOOL = { callreject: 'callReject', viewonce: 'viewOnce', antidelete: 'antidelete', statusview: 'statusView', statusreact: 'statusReact' };
 
 module.exports = {
   name: 'set', aliases: ['settings', 'config'], owner: true,
@@ -24,7 +24,8 @@ module.exports = {
         `• owner     : ${c.mainOwner || '—'}\n• ownername : ${c.ownerName}\n` +
         `• forward   : ${c.forwardTo || '— (own inbox)'}\n` +
         `• callreject: ${c.callReject ? 'ON' : 'OFF'}\n• viewonce  : ${c.viewOnce ? 'ON' : 'OFF'}\n` +
-        `• antidelete: ${c.antidelete ? 'ON' : 'OFF'} → ${c.antideleteDest}\n\n` +
+        `• antidelete: ${c.antidelete ? 'ON' : 'OFF'} → ${c.antideleteDest}\n` +
+        `• statusview: ${c.statusView ? 'ON' : 'OFF'}\n• statusreact: ${c.statusReact ? 'ON' : 'OFF'} ${c.statusEmoji || '(random)'}\n\n` +
         `Change: ${prefix}set <key> <value>   e.g. ${prefix}set name My Bot\n` +
         `Forward deleted/view-once items to another number: ${prefix}set forward 94771234567  (off = back to own inbox)`
       );

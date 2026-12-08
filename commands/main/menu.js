@@ -6,6 +6,7 @@ const CAT = {
   Group:    ['👥', 'GROUP',    '💗🌸💥'],
   Download: ['📥', 'DOWNLOAD', '💗🧸💥'],
   News:     ['📰', 'NEWS',     '💗🍯💥'],
+  Status:   ['📸', 'STATUS',   '💗📸💥'],
   Owner:    ['👑', 'OWNER',    '💗🔮💥']
 };
 // shown after the command name, e.g.  .song <name>   (a command's own `usage` field wins)
