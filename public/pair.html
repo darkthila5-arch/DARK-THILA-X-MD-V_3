@@ -45,6 +45,7 @@
   <section id="v-done" class="glass center hide">
     <div class="done">✅</div>
     <h1 class="grad" style="font-size:24px;margin:8px 0">Your bot is linked!</h1>
+    <div id="creds" class="note hide" style="text-align:left;margin:12px 0"></div>
     <p id="dmsg">Sending your settings link and password…</p>
     <div class="note" style="margin-top:16px;text-align:left">
       Open <b>WhatsApp → your own chat (“You” / Message yourself)</b>. You will find:<br>
@@ -95,8 +96,10 @@ async function poll(){
     const j=await lapi(LP()+'/status');
     if(j.linked){
       view('done');$('#set').href='/settings?s='+encodeURIComponent(L().id);
-      if(j.fallback){$('#set').href=j.fallback.link;$('#dmsg').innerHTML='⚠️ WhatsApp did not accept the message, so save these now (shown only once):<br><b>Password:</b> <code style="user-select:all">'+esc(j.fallback.password)+'</code><br><small>Settings link: '+esc(j.fallback.link)+'</small>';stop();return;}
-      $('#dmsg').textContent=j.welcomed?'✅ Settings link and password sent to your WhatsApp inbox.':'Sending your settings link and password…';
+      if(j.fallback)window.__fb=j.fallback;
+      if(window.__fb){$('#set').href=window.__fb.link;$('#creds').classList.remove('hide');
+        $('#creds').innerHTML='🔑 <b>Your settings details</b> (save them now — shown only once on this page)<br><b>Password:</b> <code style="user-select:all;font-size:16px">'+esc(window.__fb.password)+'</code><br><small>Settings link: '+esc(window.__fb.link)+'</small>';}
+      $('#dmsg').textContent=j.delivered?'✅ Also sent to your WhatsApp inbox.':(j.welcomed?'⚠️ Could not send to your WhatsApp inbox'+(j.welcomeError?' ('+j.welcomeError+')':'')+' — use the details above.':'Sending to your WhatsApp inbox too…');
       if(j.welcomed)stop();
       return;
     }
