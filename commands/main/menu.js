@@ -1,5 +1,6 @@
 const { fmtUptime, sendCard } = require('../../lib/helpers');
 const buttons = require('../../lib/buttons');
+const settings = require('../../lib/settings');
 
 // category -> [icon, title, decoration]  (new folders get 📁 automatically)
 const CAT = {
@@ -65,21 +66,28 @@ module.exports = {
       `🕐 ${bold(upS)}\n` +
       `📅 ${bold(date)}`;
 
-    // Private chat: bot image (channel-forward style, shows on phone AND WhatsApp Web) + a separate list button below it.
-    // (One "interactive" message with an image header shows "message couldn't load" on WhatsApp Web, so it is not used.)
-    // Groups: WhatsApp silently drops list/button messages there, so groups always get the text menu.
+    // Button menu = ONE message: bot image + menu text + category buttons + channel-forward look (private chats AND groups).
+    // MENU_STYLE=list  -> a single "Open menu" list button instead of one button per category.
     let headSent = false;
-    if (s.buttons && !isGroup && !chosen && pick !== 'all') {
+    if (s.buttons && !chosen && pick !== 'all') {
       const rows = Object.entries(cats).map(([k, v]) => {
         const [icon, title, deco] = CAT[k] || ['📁', k.toUpperCase(), '💗✨💥'];
-        return { title: `${icon} ${bold(title)}`, description: `${deco}  ${v.length} commands`, rowId: `${prefix}menu ${k.toLowerCase()}` };
+        return { title: `${icon} ${bold(title)}`, short: `${icon} ${title}`, description: `${deco}  ${v.length} commands`, rowId: `${prefix}menu ${k.toLowerCase()}` };
       });
-      rows.push({ title: `📦 ${bold('ALL MENU')}`, description: `💗🎀💥  ${commands.length} commands`, rowId: `${prefix}menu all` });
+      rows.push({ title: `📦 ${bold('ALL MENU')}`, short: '📦 ALL MENU', description: `💗🎀💥  ${commands.length} commands`, rowId: `${prefix}menu all` });
+      const image = settings.imageSource(s.botImage);
       try {
-        await sendCard(sock, jid, m, `${head}\n\n${s.footer}`);
-        headSent = true;
-        return await buttons.sendList(sock, jid, { text: 'Select a category 👇', footer: s.footer, buttonText: 'Open menu', rows }, m);
-      } catch (e) { console.warn('[menu] buttons failed:', e.message); } // falls back to the text menu below
+        return await buttons.sendMenuCard(sock, jid, {
+          text: head + '\n\n' + 'Select a category 👇', footer: s.footer, rows, image, style: process.env.MENU_STYLE === 'list' ? 'list' : 'quick'
+        }, m);
+      } catch (e) { console.warn('[menu] button card failed:', e.message); }
+      if (!isGroup) { // fallback in private chats: image card + list message
+        try {
+          await sendCard(sock, jid, m, `${head}\n\n${s.footer}`);
+          headSent = true;
+          return await buttons.sendList(sock, jid, { text: 'Select a category 👇', footer: s.footer, buttonText: 'Open menu', rows }, m);
+        } catch (e) { console.warn('[menu] list buttons failed:', e.message); }
+      }
     }
 
     let body = '';
