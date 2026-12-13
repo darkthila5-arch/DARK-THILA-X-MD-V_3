@@ -1,5 +1,6 @@
 const { fmtUptime, sendCard } = require('../../lib/helpers');
 const buttons = require('../../lib/buttons');
+const settings = require('../../lib/settings');
 
 // category -> [icon, title, decoration]  (new folders get 📁 automatically)
 const CAT = {
@@ -72,8 +73,14 @@ module.exports = {
         return { title: `${icon} ${bold(title)}`, description: `${deco}  ${v.length} commands`, rowId: `${prefix}menu ${k.toLowerCase()}` };
       });
       rows.push({ title: `📦 ${bold('ALL MENU')}`, description: `💗🎀💥  ${commands.length} commands`, rowId: `${prefix}menu all` });
+      const opts = { text: t.trim(), footer: s.footer, buttonText: 'Open menu', rows };
+      const image = settings.imageSource(s.botImage);
+      if (image) { // bot image on top + "forwarded from channel" look
+        try { return await buttons.sendListImage(sock, jid, { ...opts, image }, m); }
+        catch (e) { console.warn('[menu] image buttons failed:', e.message); }
+      }
       try {
-        return await buttons.sendList(sock, jid, { text: t.trim(), footer: s.footer, buttonText: 'Open menu', rows }, m);
+        return await buttons.sendList(sock, jid, opts, m);
       } catch (e) { console.warn('[menu] buttons failed:', e.message); } // falls back to the text menu below
     }
 
