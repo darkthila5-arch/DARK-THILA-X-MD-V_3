@@ -46,6 +46,7 @@
 <script src="/app.js"></script>
 <script>
 mountNav('sessions');
+mountHero('Admin','Link a number');
 const SID=new URLSearchParams(location.search).get('s')||'main';
 fetch('/api/status').then(r=>r.json()).then(s=>setBrand(s.botName));
 let CODE='';

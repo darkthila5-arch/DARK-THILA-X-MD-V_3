@@ -31,7 +31,15 @@ function mountNav(active, showLinks = true) {
        </nav>
      </header>`);
 }
-function setBrand(name) { const b = $('#brandName'); if (b) b.textContent = name; document.title = name; }
+function setBrand(name) { const b = $('#brandName'); if (b) b.textContent = name; const t = $('#hTitle'); if (t) t.textContent = name; document.title = name; }
+
+// hero image banner (same art as the Link page) at the top of the page
+function mountHero(title, sub) {
+  const w = $('.wrap'); if (!w) return;
+  w.insertAdjacentHTML('afterbegin',
+    `<div class="banner"><div class="bimg"><img src="/hero.webp" alt=""></div>
+       <div class="bt"><h1 class="grad" id="hTitle">${esc(title)}</h1><p>${esc(sub || '')}</p></div></div>`);
+}
 
 function fmtUp(s) {
   const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
