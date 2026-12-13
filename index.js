@@ -9,16 +9,30 @@ const QRCode = require('qrcode');
 const settings = require('./lib/settings');
 const urls = require('./lib/url');
 const loader = require('./lib/loader');
+const aliveMedia = require('./lib/aliveMedia');
 loader.load();
 const bot = require('./lib/bot');
 
 const app = express();
 app.set('trust proxy', 1);
 app.use((req, res, next) => { urls.remember(req); next(); });
-app.use(express.json({ limit: '8mb' }));
+const json = express.json({ limit: '8mb' });
+app.use((req, res, next) => (req.path === '/api/upload' ? next() : json(req, res, next))); // upload parses after login
 app.use('/media', express.static(settings.UPLOAD_DIR));
+// link preview (WhatsApp etc.): the og:image needs a full URL, so the tags are added while serving the page
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const page = (file) => (req, res) => {
+  const base = process.env.PUBLIC_URL || process.env.RAILWAY_PUBLIC_DOMAIN ? urls.base() : `${req.protocol}://${req.get('host')}`;
+  const name = esc(settings.get('main').botName);
+  const tags = `<meta property="og:type" content="website"><meta property="og:title" content="${name}">` +
+    `<meta property="og:description" content="Link your WhatsApp bot"><meta property="og:url" content="${esc(base + req.path)}">` +
+    `<meta property="og:image" content="${esc(base + '/og.jpg')}"><meta property="og:image:width" content="720"><meta property="og:image:height" content="720">` +
+    `<meta name="twitter:card" content="summary_large_image">`;
+  res.send(fs.readFileSync(path.join(__dirname, 'public', file), 'utf8').replace('</title>', () => '</title>' + tags));
+};
 // the Pair page is the home page
-app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'public', 'pair.html')));
+app.get(['/', '/pair', '/pair.html'], page('pair.html'));
+app.get(['/settings', '/settings.html'], page('settings.html'));
 app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'] }));
 
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || require('crypto').randomBytes(9).toString('base64url');
@@ -126,14 +140,19 @@ app.post('/api/settings', sessionAuth, (req, res) => {
   res.json(settingsOut(req.sid));
 });
 
-app.post('/api/upload', sessionAuth, (req, res) => {
-  const m = /^data:image\/(png|jpe?g|webp);base64,(.+)$/.exec(req.body.dataUrl || '');
-  if (!m) return res.status(400).json({ error: 'Send a png/jpg/webp image' });
-  const file = `${Date.now()}.${m[1] === 'jpeg' ? 'jpg' : m[1]}`;
-  fs.writeFileSync(path.join(settings.UPLOAD_DIR, file), Buffer.from(m[2], 'base64'));
+app.post('/api/upload', sessionAuth, express.json({ limit: '23mb' }), (req, res) => {
+  const m = /^data:(image|audio|video)\/[\w.+-]+(?:;[^,;]+)*;base64,(.+)$/.exec(req.body?.dataUrl || '');
+  if (!m) return res.status(400).json({ error: 'Send an image, audio or video file' });
+  const buf = Buffer.from(m[2], 'base64');
+  if (buf.length > 16 * 1024 * 1024) return res.status(400).json({ error: 'File is too big (max 16MB)' });
+  let ext;
+  if (m[1] === 'image') ext = /^data:image\/(png|jpe?g|webp);/.exec(req.body.dataUrl)?.[1].replace('jpeg', 'jpg');
+  else if (buf.length >= 12) { const t = aliveMedia.detect(buf); if (t?.kinds.includes(m[1])) ext = t.ext; }
+  if (!ext) return res.status(400).json({ error: 'This file type is not supported' });
+  const file = `${Date.now()}-${crypto.randomBytes(4).toString('hex')}.${ext}`;
+  fs.writeFileSync(path.join(settings.UPLOAD_DIR, file), buf);
   res.json({ url: '/media/' + file });
 });
-
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => console.log('🌐 Web running on port', PORT));
