@@ -1,3 +1,6 @@
+// keep the bot running if a send fails somewhere without a .catch()
+process.on('unhandledRejection', (e) => console.error('[unhandled]', e?.message || e));
+
 const express = require('express');
 const path = require('path');
 const fs = require('fs');
@@ -18,8 +21,8 @@ app.use('/media', express.static(settings.UPLOAD_DIR));
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'public', 'pair.html')));
 app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'] }));
 
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin123';
-if (!process.env.ADMIN_PASSWORD) console.warn('⚠️  ADMIN_PASSWORD not set — using the default. Set it in your environment!');
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || require('crypto').randomBytes(9).toString('base64url');
+if (!process.env.ADMIN_PASSWORD) console.warn(`⚠️  ADMIN_PASSWORD not set — temporary password for this run: ${ADMIN_PASSWORD}`);
 const sha = (v) => crypto.createHash('sha256').update(String(v || '')).digest();
 const isAdmin = (req) => crypto.timingSafeEqual(sha(req.headers['x-admin-password']), sha(ADMIN_PASSWORD));
 

@@ -8,13 +8,13 @@ module.exports = {
     const bot = require('../../lib/bot'); // lazy: avoids circular require while commands load
     const r = await bot.issuePassword(sock.sessionId);
     if (r.sent) return reply('✅ Settings link + new password sent to your inbox (message yourself).');
-    // could not reach the inbox: if this IS the owner's own chat (or any private chat) answer right here
+    // could not reach the inbox: answer here only if this IS the owner's own chat
     const ownChat = selfJids(sock).some((j) => num(j) === num(jid));
-    if (ownChat || !isGroup) {
+    if (ownChat && !isGroup) {
       const url = `${require('../../lib/url').base()}/settings?s=${sock.sessionId}`;
       await reply(`🔐 Settings page\n🌐 ${url}`);
       return reply(r.password);
     }
-    return reply(`⚠️ Could not send to your inbox${r.error ? ' (' + r.error + ')' : ''}. Type *.panel* in your own chat (Message yourself) or in a private chat instead.`);
+    return reply(`⚠️ Could not send to your inbox${r.error ? ' (' + r.error + ')' : ''}. Type *.panel* in your own chat (Message yourself) instead.`);
   }
 };
