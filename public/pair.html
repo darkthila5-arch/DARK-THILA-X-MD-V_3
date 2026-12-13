@@ -1,75 +1,207 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Link WhatsApp</title><link rel="stylesheet" href="/style.css"></head><body>
-<main class="wrap" style="max-width:520px">
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Link WhatsApp</title>
+<style>
+:root{--bg:#06060b;--ink:#f4f2ff;--mut:#9a96b8;--a:#8b5cff;--b:#ff3d81;--c:#33e1ff;--card:rgba(18,16,32,.72);--line:rgba(255,255,255,.09)}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{min-height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.hide{display:none!important}
+/* ---------- living background ---------- */
+.bg{position:fixed;inset:0;z-index:-1;overflow:hidden}
+.bg i{position:absolute;width:62vmax;height:62vmax;border-radius:50%;filter:blur(90px);opacity:.38;animation:drift 18s ease-in-out infinite alternate}
+.bg i:nth-child(1){background:var(--a);left:-20vmax;top:-18vmax}
+.bg i:nth-child(2){background:var(--b);right:-24vmax;top:18vmax;animation-delay:-6s;opacity:.28}
+.bg i:nth-child(3){background:var(--c);left:10vmax;bottom:-30vmax;animation-delay:-11s;opacity:.2}
+.bg::after{content:"";position:absolute;inset:0;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:46px 46px;mask:radial-gradient(70% 55% at 50% 30%,#000,transparent);-webkit-mask:radial-gradient(70% 55% at 50% 30%,#000,transparent);animation:grid 14s linear infinite}
+.sp{position:fixed;inset:0;z-index:-1;pointer-events:none}
+.sp b{position:absolute;bottom:-10px;width:3px;height:3px;border-radius:50%;background:#fff;opacity:0;animation:rise linear infinite}
+@keyframes drift{to{transform:translate(8vmax,6vmax) scale(1.15)}}
+@keyframes grid{to{background-position:46px 46px}}
+@keyframes rise{0%{transform:translateY(0);opacity:0}10%{opacity:.8}100%{transform:translateY(-105vh);opacity:0}}
+/* ---------- layout ---------- */
+.wrap{max-width:460px;margin:0 auto;padding:26px 18px 30px}
+.chip{display:flex;justify-content:center;margin-bottom:16px}
+.chip span{display:inline-flex;gap:8px;align-items:center;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);border:1px solid var(--line);background:rgba(255,255,255,.04);padding:6px 14px;border-radius:99px;backdrop-filter:blur(8px)}
+.chip em{width:8px;height:8px;border-radius:50%;background:#3dff9a;box-shadow:0 0 0 0 #3dff9a;animation:ping 1.8s infinite}
+@keyframes ping{70%{box-shadow:0 0 0 9px transparent}100%{box-shadow:0 0 0 0 transparent}}
+/* ---------- hero orb ---------- */
+.hero{text-align:center;margin-bottom:22px;animation:up .8s both}
+.orb{position:relative;width:128px;height:128px;margin:0 auto 18px;display:grid;place-items:center}
+.orb::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,var(--a),var(--b),var(--c),var(--a));animation:spin 6s linear infinite;filter:blur(.4px)}
+.orb::after{content:"";position:absolute;inset:-14px;border-radius:50%;border:1px solid var(--a);opacity:.5;animation:wave 2.8s ease-out infinite}
+.orb .in{position:relative;width:112px;height:112px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#2a2147,#0a0914 70%);display:grid;place-items:center;font-size:46px;overflow:hidden;z-index:1;animation:float 4s ease-in-out infinite}
+.orb .in img{width:100%;height:100%;object-fit:cover}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes wave{to{transform:scale(1.55);opacity:0}}
+@keyframes float{50%{transform:translateY(-6px)}}
+h1{font-size:clamp(26px,8vw,34px);line-height:1.1;font-weight:800;letter-spacing:-.02em}
+.grad{background:linear-gradient(100deg,var(--a),var(--b),var(--c),var(--a));background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s linear infinite}
+@keyframes shine{to{background-position:300% 0}}
+.sub{margin-top:8px;color:var(--mut)}
+.words{display:inline-block;height:1.55em;overflow:hidden;vertical-align:bottom;color:var(--ink);font-weight:600}
+.words span{display:block;animation:words 9s infinite}
+@keyframes words{0%,26%{transform:translateY(0)}33%,59%{transform:translateY(-100%)}66%,92%{transform:translateY(-200%)}100%{transform:translateY(-300%)}}
+/* ---------- card ---------- */
+.card{position:relative;background:var(--card);border:1px solid var(--line);border-radius:26px;padding:24px 20px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 30px 80px -30px rgba(139,92,255,.5);animation:up .8s .12s both;overflow:hidden}
+.card::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,transparent,var(--b),var(--a),var(--c),transparent);background-size:200% 100%;animation:shine 3s linear infinite}
+.view{animation:pop .5s both}
+@keyframes up{from{opacity:0;transform:translateY(18px)}}
+@keyframes pop{from{opacity:0;transform:scale(.97) translateY(8px)}}
+label{display:block;font-size:13px;font-weight:600;margin:14px 0 7px}
+.field{display:flex;align-items:center;gap:10px;background:rgba(0,0,0,.45);border:1px solid var(--line);border-radius:16px;padding:0 16px;transition:.25s}
+.field:focus-within{border-color:var(--a);box-shadow:0 0 0 4px rgba(139,92,255,.18)}
+.field b{color:var(--b);font-size:18px}
+input{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--ink);font:inherit;font-size:17px;padding:15px 0;letter-spacing:.02em}
+input::placeholder{color:#59557a}
+.hint{font-size:12.5px;color:var(--mut);margin-top:7px}
+.btn{position:relative;overflow:hidden;width:100%;margin-top:16px;border:0;border-radius:16px;padding:15px;font:inherit;font-weight:700;font-size:16px;color:#14081f;cursor:pointer;background:linear-gradient(100deg,#b69cff,#ff7fb0,#7eeaff);background-size:200% 100%;transition:transform .15s,box-shadow .3s;box-shadow:0 12px 34px -12px var(--b)}
+.btn::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.65),transparent);transform:skewX(-20deg);animation:glint 3.2s infinite}
+@keyframes glint{60%,100%{left:130%}}
+.btn:active{transform:scale(.97)}.btn:disabled{opacity:.6}
+.btn.ghost{background:rgba(255,255,255,.06);color:var(--ink);box-shadow:none;border:1px solid var(--line)}.btn.ghost::after{display:none}
+.btn.sm{padding:11px;font-size:14px;margin-top:10px}
+a.btn{display:block;text-align:center;text-decoration:none}
+.msg{min-height:20px;margin-top:12px;font-size:13.5px;color:var(--mut);text-align:center}.msg.err{color:#ff7a95}
+/* ---------- steps ---------- */
+.how{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
+.how h3{font-size:15px;margin-bottom:12px}
+.how ol{list-style:none;padding:0;counter-reset:s}
+.how li{counter-increment:s;display:flex;gap:12px;align-items:flex-start;margin-bottom:11px;color:#d9d5ef;animation:up .6s both}
+.how li:nth-child(1){animation-delay:.35s}.how li:nth-child(2){animation-delay:.45s}.how li:nth-child(3){animation-delay:.55s}.how li:nth-child(4){animation-delay:.65s}
+.how li::before{content:counter(s);flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:800;color:#14081f;background:linear-gradient(135deg,var(--b),var(--a))}
+/* ---------- tabs / qr / code ---------- */
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:rgba(0,0,0,.4);padding:5px;border-radius:16px;margin:4px 0 16px;position:relative}
+.tabs button{position:relative;z-index:1;border:0;background:none;color:var(--mut);font:inherit;font-weight:600;padding:11px;border-radius:12px;cursor:pointer;transition:.25s}
+.tabs button.on{color:#fff;background:linear-gradient(135deg,rgba(139,92,255,.55),rgba(255,61,129,.45))}
+.qrbox{position:relative;width:236px;height:236px;margin:0 auto;border-radius:20px;background:#fff;padding:12px;animation:pop .5s both}
+.qrbox img{width:100%;height:100%;display:block;image-rendering:pixelated}
+.qrbox::before{content:"";position:absolute;left:8px;right:8px;height:3px;border-radius:3px;background:linear-gradient(90deg,transparent,var(--b),transparent);box-shadow:0 0 18px 4px var(--b);animation:scan 2.4s ease-in-out infinite;z-index:2}
+@keyframes scan{0%,100%{top:10px}50%{top:calc(100% - 13px)}}
+.loading{display:flex;justify-content:center;gap:7px;margin:18px 0 4px}
+.loading i{width:10px;height:10px;border-radius:50%;background:var(--a);animation:bounce 1s infinite}.loading i:nth-child(2){background:var(--b);animation-delay:.15s}.loading i:nth-child(3){background:var(--c);animation-delay:.3s}
+@keyframes bounce{50%{transform:translateY(-9px);opacity:.5}}
+.digits{display:flex;justify-content:center;gap:7px;margin:18px 0 4px;flex-wrap:wrap}
+.digits span{width:38px;height:50px;display:grid;place-items:center;font-size:24px;font-weight:800;border-radius:12px;background:linear-gradient(160deg,rgba(139,92,255,.35),rgba(255,61,129,.2));border:1px solid rgba(255,255,255,.14);animation:flip .6s both;box-shadow:0 8px 20px -10px var(--a)}
+.digits span.dash{width:16px;background:none;border:0;box-shadow:none;color:var(--mut)}
+@keyframes flip{from{opacity:0;transform:rotateX(-90deg) translateY(-10px)}}
+.note{background:rgba(139,92,255,.1);border:1px solid rgba(139,92,255,.3);border-radius:16px;padding:13px 15px;font-size:13.5px;color:#d9d5ef;text-align:left}
+.note code{background:rgba(0,0,0,.4);padding:3px 8px;border-radius:8px;color:#fff}
+.mut{color:var(--mut);font-size:13px;text-decoration:none}
+.center{text-align:center}
+/* ---------- done ---------- */
+.tick{width:84px;height:84px;margin:4px auto 6px;display:block}
+.tick circle{fill:none;stroke:#3dff9a;stroke-width:4;stroke-dasharray:252;stroke-dashoffset:252;animation:draw .8s .1s forwards}
+.tick path{fill:none;stroke:#3dff9a;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:60;stroke-dashoffset:60;animation:draw .5s .8s forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.conf{position:absolute;left:50%;top:70px;pointer-events:none}
+.conf i{position:absolute;width:7px;height:11px;border-radius:2px;opacity:0;animation:burst 1.4s .7s ease-out forwards}
+@keyframes burst{0%{opacity:1;transform:translate(0,0) rotate(0)}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(540deg)}}
+footer{text-align:center;padding:6px 0 20px;font-size:12px}footer a{color:var(--mut)}
+#toasts{position:fixed;left:0;right:0;bottom:calc(20px + env(safe-area-inset-bottom));display:grid;gap:8px;justify-items:center;z-index:9;pointer-events:none}
+.toast{background:#1d1933;border:1px solid var(--line);padding:10px 18px;border-radius:99px;font-size:14px;animation:pop .3s both}.toast.err{border-color:#ff7a95}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+</style></head><body>
+<div class="bg"><i></i><i></i><i></i></div><div class="sp" id="sp"></div>
 
-  <!-- 1) start -->
-  <section id="v-start" class="glass center">
-    <h1 class="grad" style="font-size:26px">Link WhatsApp</h1>
-    <p style="margin-top:8px">Get your own bot in under a minute. After linking, the bot sends a <b style="color:#fff">settings page link + password</b> to your WhatsApp inbox — only you can change your bot's settings.</p>
-    <label style="text-align:left;margin-top:20px">Bot name (optional)</label>
-    <input id="label" type="text" maxlength="40" placeholder="My bot" onkeydown="if(event.key==='Enter')start()">
-    <button id="startbtn" class="btn" style="width:100%" onclick="start()">🔗 Link my WhatsApp</button>
-    <p id="smsg" class="msg"></p>
-  </section>
+<main class="wrap">
+  <div class="chip"><span><em></em><b id="brandTop" style="font-weight:600">MD BOT</b> · online</span></div>
 
-  <!-- 2) scan / pair code -->
-  <section id="v-link" class="glass center hide">
-    <h1 class="grad" style="font-size:26px">Link WhatsApp</h1>
-    <div class="steps">
-      <div>Open WhatsApp on your phone</div>
-      <div>Settings → <b style="color:#fff">Linked devices</b> → Link a device</div>
-      <div>Scan the QR, or choose “Link with phone number”</div>
-    </div>
-    <div class="tabs">
-      <button id="t1" class="on" onclick="tab(1)">📷 QR Code</button>
-      <button id="t2" onclick="tab(2)">🔢 Pair Code</button>
-    </div>
-    <div id="p1">
-      <div id="qrbox" class="qrbox hide"><img id="qr" alt="QR"></div>
-      <p id="qrmsg" class="msg">Loading QR…</p>
-      <button id="newqr" class="btn sm" style="margin-top:8px" onclick="newQR()">📷 Get new QR</button>
-    </div>
-    <div id="p2" class="hide">
-      <label style="text-align:left">Your phone number (country code, no + or spaces)</label>
-      <input id="num" type="tel" placeholder="94771234567">
-      <button class="btn" style="width:100%" onclick="pair()">Get Pair Code</button>
-      <div id="digits" class="digits"></div>
-      <button id="copy" class="btn ghost sm hide" onclick="copyCode()">📋 Copy code</button>
-      <p id="pmsg" class="msg"></p>
-      <p style="margin-top:8px">Enter this code in WhatsApp after choosing <b style="color:#fff">“Link with phone number instead”</b>.</p>
-    </div>
-    <p style="margin-top:14px"><a href="#" class="mut" onclick="startOver();return false">↩ Start over</a></p>
-  </section>
+  <div class="hero">
+    <div class="orb"><div class="in" id="orb">⚡</div></div>
+    <h1 class="grad" id="brandH">Link your WhatsApp</h1>
+    <p class="sub">Your own bot — <span class="words"><span>fast</span><span>free</span><span>ready in a minute</span><span>fast</span></span></p>
+  </div>
 
-  <!-- 3) linked -->
-  <section id="v-done" class="glass center hide">
-    <div class="done">✅</div>
-    <h1 class="grad" style="font-size:24px;margin:8px 0">Your bot is linked!</h1>
-    <div id="creds" class="note hide" style="text-align:left;margin:12px 0"></div>
-    <p id="dmsg">Sending your settings link and password…</p>
-    <div class="note" style="margin-top:16px;text-align:left">
-      Open <b>WhatsApp → your own chat (“You” / Message yourself)</b>. You will find:<br>
-      1️⃣ your <b>settings page link</b><br>
-      2️⃣ your <b>password</b> in its own message (easy to copy), with a reply saying “Setting page password”
-    </div>
-    <a id="set" class="btn" style="width:100%" href="#">⚙️ Open my settings page</a>
-    <p style="margin-top:12px">Lost the password? Send <b style="color:#fff">.panel</b> in any chat from your bot number and a new one arrives in your inbox.</p>
-  </section>
+  <div class="card">
+    <!-- 1) start -->
+    <section id="v-start" class="view">
+      <p style="color:#d9d5ef">After linking, the bot sends a <b>settings link + password</b> to your WhatsApp inbox — only you can change your bot.</p>
+      <label for="label">Bot name <span style="color:var(--mut);font-weight:400">(optional)</span></label>
+      <div class="field"><input id="label" type="text" maxlength="40" placeholder="My bot" onkeydown="if(event.key==='Enter')start()"></div>
+      <button id="startbtn" class="btn" onclick="start()">🔗 Link my WhatsApp</button>
+      <p id="smsg" class="msg"></p>
+      <div class="how"><h3>How it works</h3><ol>
+        <li>Press <b>Link my WhatsApp</b>.</li>
+        <li>Scan the QR, or get a pair code with your number.</li>
+        <li>Open WhatsApp → Linked devices → Link a device.</li>
+        <li>Your settings link + password arrive in your inbox.</li></ol></div>
+    </section>
+
+    <!-- 2) scan / pair code -->
+    <section id="v-link" class="view hide">
+      <div class="tabs">
+        <button id="t1" class="on" onclick="tab(1)">📷 QR Code</button>
+        <button id="t2" onclick="tab(2)">🔢 Pair Code</button>
+      </div>
+      <div id="p1" class="center">
+        <div id="qrbox" class="qrbox hide"><img id="qr" alt="QR"></div>
+        <div id="ld" class="loading"><i></i><i></i><i></i></div>
+        <p id="qrmsg" class="msg">Loading QR…</p>
+        <button id="newqr" class="btn ghost sm" onclick="newQR()">🔄 Get new QR</button>
+      </div>
+      <div id="p2" class="hide">
+        <label for="num">WhatsApp number</label>
+        <div class="field"><b>+</b><input id="num" type="tel" inputmode="numeric" placeholder="94771234567" oninput="this.value=this.value.replace(/\D/g,'')"></div>
+        <p class="hint">Digits only, with country code. Example: 94 for Sri Lanka.</p>
+        <button class="btn" onclick="pair()">Get pair code</button>
+        <div id="digits" class="digits"></div>
+        <button id="copy" class="btn ghost sm hide" onclick="copyCode()">📋 Copy code</button>
+        <p id="pmsg" class="msg"></p>
+        <div class="note">In WhatsApp choose <b>“Link with phone number instead”</b> and type this code.</div>
+      </div>
+      <div class="how"><h3>How to link</h3><ol>
+        <li>Open WhatsApp on your phone.</li>
+        <li>Settings → <b>Linked devices</b> → Link a device.</li>
+        <li>Scan the QR, or use the pair code.</li></ol></div>
+      <p class="center" style="margin-top:6px"><a href="#" class="mut" onclick="startOver();return false">↩ Start over</a></p>
+    </section>
+
+    <!-- 3) linked -->
+    <section id="v-done" class="view center hide">
+      <div class="conf" id="conf"></div>
+      <svg class="tick" viewBox="0 0 84 84"><circle cx="42" cy="42" r="40"/><path d="M26 43l11 11 21-24"/></svg>
+      <h1 class="grad" style="font-size:26px;margin:6px 0 10px">Your bot is linked!</h1>
+      <div id="creds" class="note hide" style="margin:12px 0"></div>
+      <p id="dmsg" class="msg" style="margin:0 0 10px">Sending your settings link and password…</p>
+      <div class="note">Open <b>WhatsApp → your own chat (“You”)</b>. You will find:<br>1️⃣ your <b>settings page link</b><br>2️⃣ your <b>password</b> in its own message</div>
+      <a id="set" class="btn" href="#">⚙️ Open my settings page</a>
+      <p class="hint" style="margin-top:12px">Lost the password? Send <b style="color:#fff">.panel</b> from your bot number and a new one arrives.</p>
+    </section>
+  </div>
 </main>
-<footer><a href="/sessions" style="color:var(--mut)">Admin</a></footer>
+<footer><a href="/sessions">Admin</a></footer>
 
-<script src="/app.js"></script>
 <script>
-mountNav('pair', false);                       // visitors don't see admin menus
-fetch('/api/status').then(r=>r.json()).then(s=>setBrand(s.botName)).catch(()=>{});
+const $=(s,r=document)=>r.querySelector(s);
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(path,opt={}){
+  const r=await fetch(path,{...opt,headers:{'Content-Type':'application/json',...(opt.headers||{})}});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(j.error||'Request failed');return j;
+}
+function toast(msg,type='ok'){
+  let b=$('#toasts');if(!b){b=document.createElement('div');b.id='toasts';document.body.append(b);}
+  const t=document.createElement('div');t.className='toast '+type;t.textContent=msg;b.append(t);setTimeout(()=>t.remove(),3000);
+}
+// floating sparks
+$('#sp').innerHTML=Array.from({length:22},()=>`<b style="left:${Math.random()*100}%;animation-duration:${8+Math.random()*10}s;animation-delay:${-Math.random()*14}s;width:${2+Math.random()*3}px;height:${2+Math.random()*3}px"></b>`).join('');
+fetch('/api/status').then(r=>r.json()).then(s=>{
+  if(s.botName){$('#brandTop').textContent=s.botName;document.title=s.botName;}
+  const img=s.botImage||s.image;if(img&&/^(\/media\/|https?:)/.test(img))$('#orb').innerHTML='<img alt="" src="'+esc(img)+'">';
+}).catch(()=>{});
 
 const K='link:v1';
 const L=()=>{try{return JSON.parse(localStorage.getItem(K))}catch{return null}};
 const lapi=(path,opt={})=>api(path,{...opt,headers:{'x-link-token':(L()||{}).token||''}});
 const LP=()=>'/api/link/'+encodeURIComponent((L()||{}).id||'');
-let CODE='',timer=null;
+let CODE='',timer=null,shown='';
 
-function view(v){['start','link','done'].forEach(x=>$('#v-'+x).classList.toggle('hide',x!==v));}
+function view(v){
+  ['start','link','done'].forEach(x=>$('#v-'+x).classList.toggle('hide',x!==v));
+  if(shown!==v){shown=v;const e=$('#v-'+v);e.style.animation='none';void e.offsetWidth;e.style.animation='';
+    if(v==='done')$('#conf').innerHTML=Array.from({length:18},(_,i)=>{const a=i/18*6.28,d=70+Math.random()*60;return `<i style="--x:${Math.cos(a)*d}px;--y:${Math.sin(a)*d-20}px;background:${['#8b5cff','#ff3d81','#33e1ff','#3dff9a'][i%4]}"></i>`}).join('');}
+}
 function tab(n){
   $('#p1').classList.toggle('hide',n!==1);$('#p2').classList.toggle('hide',n!==2);
   $('#t1').classList.toggle('on',n===1);$('#t2').classList.toggle('on',n===2);
@@ -105,7 +237,7 @@ async function poll(){
     }
     view('link');
     const showQr=j.status==='waiting_qr'&&!!j.qr;
-    $('#qrbox').classList.toggle('hide',!showQr);
+    $('#qrbox').classList.toggle('hide',!showQr);$('#ld').classList.toggle('hide',showQr);
     $('#qrmsg').className='msg';
     if(showQr){$('#qr').src=j.qr;$('#qrmsg').textContent='Scan this QR — it refreshes automatically';}
     else $('#qrmsg').textContent=HINT[j.status]||('Status: '+j.status);
@@ -118,7 +250,7 @@ async function poll(){
   }
 }
 async function newQR(){
-  const b=$('#newqr');b.disabled=true;$('#qrbox').classList.add('hide');
+  const b=$('#newqr');b.disabled=true;$('#qrbox').classList.add('hide');$('#ld').classList.remove('hide');
   $('#qrmsg').className='msg';$('#qrmsg').textContent='Requesting a new QR…';
   try{await lapi(LP()+'/restart',{method:'POST'});}catch(e){toast(e.message,'err');}
   b.disabled=false;setTimeout(poll,1500);
@@ -129,7 +261,7 @@ async function pair(){
   try{
     const j=await lapi(LP()+'/pair',{method:'POST',body:JSON.stringify({number:$('#num').value})});
     CODE=j.code;
-    $('#digits').innerHTML=[...CODE].map((c,i)=>`<span class="${c==='-'?'dash':''}" style="animation-delay:${i*60}ms">${c}</span>`).join('');
+    $('#digits').innerHTML=[...CODE].map((c,i)=>`<span class="${c==='-'?'dash':''}" style="animation-delay:${i*70}ms">${esc(c)}</span>`).join('');
     $('#copy').classList.remove('hide');$('#pmsg').textContent='';
   }catch(e){$('#pmsg').className='msg err';$('#pmsg').textContent=e.message;}
 }
