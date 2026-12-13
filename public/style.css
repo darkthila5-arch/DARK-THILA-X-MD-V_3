@@ -175,3 +175,13 @@ footer{text-align:center;color:var(--mut);font-size:12px;padding:10px 0 30px}
 .nav{background:rgba(8,7,16,.66)}
 .links a.on{color:#fff}
 .toast{background:#1d1933}
+
+/* ===== rain drops on every page ===== */
+.fx{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden}
+.rd{position:absolute;top:-60px;width:1.5px;border-radius:2px;background:linear-gradient(transparent,rgba(255,255,255,.85));animation:rain linear infinite}
+@keyframes rain{from{transform:translate3d(0,0,0) rotate(8deg)}to{transform:translate3d(-30px,118vh,0) rotate(8deg)}}
+/* ===== every device ===== */
+html{-webkit-text-size-adjust:100%}
+img,svg,video{max-width:100%}
+@media(max-width:480px){.wrap{padding:18px 12px 48px}.glass{padding:18px 15px;border-radius:20px}.btn{padding:12px 16px}.nav{padding:10px 12px}.stats{grid-template-columns:1fr 1fr}.owners,.cmdgrid{grid-template-columns:1fr}}
+@media(min-width:1400px){.wrap{max-width:1100px}}

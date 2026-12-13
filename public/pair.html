@@ -80,15 +80,19 @@ a.btn{display:block;text-align:center;text-decoration:none}
 .btn{color:#0a0a12}
 .digits span{background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,.04))}
 
-/* ---------- falling petals + rain (in front of everything, never blocks taps) ---------- */
+/* ---------- rain drops (in front of everything, never blocks taps) ---------- */
 .fx{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden}
-.pt{position:absolute;top:-8vh;display:block;animation:petal linear infinite}
-.pt i{display:block;border-radius:80% 0 80% 0;background:linear-gradient(135deg,#fff,#c9cde0 60%,#8f95ad);opacity:.82;box-shadow:0 0 10px rgba(255,255,255,.35);animation:sway ease-in-out infinite alternate}
-@keyframes petal{to{transform:translate3d(var(--dx),112vh,0) rotate(var(--r))}}
-@keyframes sway{from{transform:rotateX(0) rotateY(0) translateX(-12px)}to{transform:rotateX(70deg) rotateY(50deg) translateX(14px)}}
 .rd{position:absolute;top:-60px;width:1.5px;border-radius:2px;background:linear-gradient(transparent,rgba(255,255,255,.85));animation:rain linear infinite}
 @keyframes rain{from{transform:translate3d(0,0,0) rotate(8deg)}to{transform:translate3d(-30px,118vh,0) rotate(8deg)}}
-.fxbtn{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:8;border:1px solid var(--line);background:rgba(20,20,30,.7);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;border-radius:99px;padding:8px 13px;font-size:15px;cursor:pointer}
+
+/* ---------- every device ---------- */
+html{-webkit-text-size-adjust:100%}
+img,svg{max-width:100%}
+.qrbox{width:min(236px,72vw);height:min(236px,72vw)}
+@media (max-width:380px){.wrap{padding:18px 12px 24px}.card{padding-left:14px;padding-right:14px;border-radius:22px}.heroimg{margin:0 -14px}.digits span{width:31px;height:44px;font-size:20px}.tabs button{padding:10px 6px;font-size:13px}}
+@media (min-width:700px){.wrap{max-width:520px;padding-top:44px}.heroimg{height:460px}.card{padding-left:28px;padding-right:28px}.heroimg{margin:0 -28px}}
+@media (min-width:1100px){.wrap{max-width:560px;padding-top:56px}.heroimg{height:500px}}
+@media (max-height:520px) and (orientation:landscape){.heroimg{height:210px}.ttl{margin-top:-60px}}
 /* ---------- steps ---------- */
 .how{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
 .how h3{font-size:15px;margin-bottom:12px}
@@ -128,7 +132,7 @@ footer{text-align:center;padding:6px 0 20px;font-size:12px}footer a{color:var(--
 .toast{background:#1d1933;border:1px solid var(--line);padding:10px 18px;border-radius:99px;font-size:14px;animation:pop .3s both}.toast.err{border-color:#ff7a95}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important}}
 </style></head><body>
-<div class="bg"><i></i><i></i><i></i></div><div class="fx" id="fx"></div><button class="fxbtn" id="fxb" onclick="fxNext()" aria-label="Effect"></button>
+<div class="bg"><i></i><i></i><i></i></div><div class="fx" id="fx"></div>
 
 <main class="wrap">
   <div class="chip"><span><em></em><b id="brandTop" style="font-weight:600">MD BOT</b> · online</span></div>
@@ -209,17 +213,8 @@ function toast(msg,type='ok'){
   let b=$('#toasts');if(!b){b=document.createElement('div');b.id='toasts';document.body.append(b);}
   const t=document.createElement('div');t.className='toast '+type;t.textContent=msg;b.append(t);setTimeout(()=>t.remove(),3000);
 }
-// falling petals / rain  (button bottom-right: 🌸💧 → 🌸 → 💧 → off, remembered)
-const FXM=['both','petals','rain','off'],FXL={both:'🌸💧',petals:'🌸',rain:'💧',off:'✨'};
-let fxm='both';try{fxm=FXM.includes(localStorage.getItem('fx'))?localStorage.getItem('fx'):'both';}catch(e){}
-function fx(){
-  const r=Math.random;let h='';
-  if(fxm==='both'||fxm==='petals')for(let i=0;i<16;i++){const s=10+r()*12;h+=`<span class="pt" style="left:${r()*100}%;--dx:${r()*160-80}px;--r:${360+r()*360}deg;animation-duration:${9+r()*9}s;animation-delay:${-r()*18}s"><i style="width:${s}px;height:${s*1.3}px;animation-duration:${2.4+r()*2}s"></i></span>`;}
-  if(fxm==='both'||fxm==='rain')for(let i=0;i<34;i++)h+=`<b class="rd" style="left:${r()*100}%;height:${18+r()*26}px;opacity:${.25+r()*.45};animation-duration:${.8+r()*.9}s;animation-delay:${-r()*2}s"></b>`;
-  $('#fx').innerHTML=h;$('#fxb').textContent=FXL[fxm];
-}
-function fxNext(){fxm=FXM[(FXM.indexOf(fxm)+1)%FXM.length];try{localStorage.setItem('fx',fxm);}catch(e){}fx();}
-fx();
+// rain drops
+$('#fx').innerHTML=Array.from({length:40},()=>`<b class="rd" style="left:${Math.random()*100}%;height:${18+Math.random()*26}px;opacity:${.25+Math.random()*.45};animation-duration:${.8+Math.random()*.9}s;animation-delay:${-Math.random()*2}s"></b>`).join('');
 fetch('/api/status').then(r=>r.json()).then(s=>{
   if(s.botName){$('#brandTop').textContent=s.botName;$('#brandH').textContent=s.botName.toUpperCase();document.title=s.botName;}
 }).catch(()=>{});

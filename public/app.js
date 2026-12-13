@@ -21,7 +21,7 @@ function toast(msg, type = 'ok') {
 
 function mountNav(active, showLinks = true) {
   document.body.insertAdjacentHTML('afterbegin',
-    `<div class="bg"><i></i><i></i><i></i></div><div class="sp">${Array.from({length:18},()=>`<b style="left:${Math.random()*100}%;width:${2+Math.random()*3}px;height:${2+Math.random()*3}px;animation-duration:${8+Math.random()*10}s;animation-delay:${-Math.random()*14}s"></b>`).join('')}</div>
+    `<div class="bg"><i></i><i></i><i></i></div><div class="fx">${Array.from({length:34},()=>`<b class="rd" style="left:${Math.random()*100}%;height:${18+Math.random()*26}px;opacity:${.25+Math.random()*.45};animation-duration:${.8+Math.random()*.9}s;animation-delay:${-Math.random()*2}s"></b>`).join('')}</div>
      <header class="nav">
        <a class="brand" href="/"><div class="logo">⚡</div><span id="brandName">MD BOT</span></a>
        <nav class="links ${showLinks ? '' : 'hide'}">
