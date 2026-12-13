@@ -3,12 +3,12 @@ const settings = require('../../lib/settings');
 // Everything on the website's Settings page, as a command.   .set            → show all
 //                                                            .set <key> <value>
 const TEXT = { name: 'botName', footer: 'footer', prefix: 'prefix', owner: 'mainOwner', ownername: 'ownerName', rejectmsg: 'rejectMsg', forward: 'forwardTo', statusemoji: 'statusEmoji' };
-const BOOL = { callreject: 'callReject', viewonce: 'viewOnce', antidelete: 'antidelete', statusview: 'statusView', statusreact: 'statusReact' };
+const BOOL = { buttons: 'buttons', button: 'buttons', callreject: 'callReject', viewonce: 'viewOnce', antidelete: 'antidelete', statusview: 'statusView', statusreact: 'statusReact' };
 
 module.exports = {
   name: 'set', aliases: ['settings', 'config'], owner: true,
   desc: 'Change any setting (same as the Settings website)',
-  usage: '.set name <text> | footer <text> | prefix <x> | owner <number> | ownername <text> | forward <number|off> | callreject on|off | rejectmsg <text> | viewonce on|off | antidelete on|off | dest inbox|chat',
+  usage: '.set name <text> | footer <text> | prefix <x> | owner <number> | ownername <text> | forward <number|off> | buttons on|off | callreject on|off | rejectmsg <text> | viewonce on|off | antidelete on|off | dest inbox|chat',
   async run({ sock, args, reply, prefix }) {
     const id = sock.sessionId;
     const key = (args[0] || '').toLowerCase();
@@ -23,7 +23,7 @@ module.exports = {
         `• name      : ${c.botName}\n• footer    : ${c.footer}\n• prefix    : ${c.prefix}\n` +
         `• owner     : ${c.mainOwner || '—'}\n• ownername : ${c.ownerName}\n` +
         `• forward   : ${c.forwardTo || '— (own inbox)'}\n` +
-        `• callreject: ${c.callReject ? 'ON' : 'OFF'}\n• viewonce  : ${c.viewOnce ? 'ON' : 'OFF'}\n` +
+        `• buttons   : ${c.buttons ? 'ON' : 'OFF'}\n• callreject: ${c.callReject ? 'ON' : 'OFF'}\n• viewonce  : ${c.viewOnce ? 'ON' : 'OFF'}\n` +
         `• antidelete: ${c.antidelete ? 'ON' : 'OFF'} → ${c.antideleteDest}\n` +
         `• statusview: ${c.statusView ? 'ON' : 'OFF'}\n• statusreact: ${c.statusReact ? 'ON' : 'OFF'} ${c.statusEmoji || '(random)'}\n\n` +
         `Change: ${prefix}set <key> <value>   e.g. ${prefix}set name My Bot\n` +

@@ -1,4 +1,6 @@
 const { fmtUptime, sendCard } = require('../../lib/helpers');
+const buttons = require('../../lib/buttons');
+const settings = require('../../lib/settings');
 
 // category -> [icon, title, decoration]  (new folders get 📁 automatically)
 const CAT = {
@@ -39,7 +41,7 @@ module.exports = {
   name: 'menu',
   aliases: ['help', 'cmds'],
   desc: 'Show all commands',
-  async run({ sock, jid, m, s, prefix, commands }) {
+  async run({ sock, jid, m, s, prefix, commands, args }) {
     const tz = 'Asia/Colombo';
     const now = new Date();
     const date = now.toLocaleDateString('en-GB', { timeZone: tz, day: '2-digit', month: 'short', year: 'numeric' });
@@ -48,6 +50,10 @@ module.exports = {
     const cats = {};
     for (const c of commands) (cats[c.category] = cats[c.category] || []).push(c); // box order = folder order
     for (const k of Object.keys(cats)) cats[k].sort((a, b) => rank(a) - rank(b));   // command order inside a box
+
+    // .menu <category> | all  -> only that box
+    const pick = String(args[0] || '').toLowerCase();
+    const chosen = Object.keys(cats).find((k) => k.toLowerCase() === pick);
 
     const up = process.uptime();
     const upS = (up >= 86400 ? Math.floor(up / 86400) + 'd ' : '') + Math.floor((up % 86400) / 3600) + 'h ' + Math.floor((up % 3600) / 60) + 'm';
@@ -62,12 +68,24 @@ module.exports = {
       `┌🍭🎀🕊️ ──────────────────●\n`;
 
     for (const [cat, list] of Object.entries(cats)) {
+      if (chosen && cat !== chosen) continue;
       const [icon, title, deco] = CAT[cat] || ['📁', cat.toUpperCase(), '💗✨💥'];
       t += `\n┌${icon} ${bold(title)} ${deco} ●\n`;
       for (const c of list) t += `│ ◉ ${prefix}${c.name}${argsOf(c)}${c.owner ? ' 🔒' : ''}\n`;
       t += `└────────────────●\n`;
     }
     t += `\n${s.footer}`;
+    if (s.buttons && !chosen && pick !== 'all') {
+      const row = (title, key) => ({ title, id: `${prefix}menu ${key}` });
+      const rows = Object.entries(cats).map(([k, v]) => row(`${k} (${v.length})`, k.toLowerCase()));
+      try {
+        return await buttons.send(sock, jid, {
+          text: `✨ ${bold(s.botName)} ✨\n\n› Owner : ${s.ownerName}\n› Prefix : ${prefix}\n› Commands : ${commands.length}\n› Uptime : ${upS}`,
+          footer: s.footer, image: settings.imageSource(s.botImage),
+          buttons: [buttons.list('Open menu', [...rows, row('All commands', 'all')])]
+        }, m);
+      } catch (e) { console.warn('[menu] buttons failed:', e.message); } // fall back to the text menu
+    }
     await sendCard(sock, jid, m, t);
   }
 };
