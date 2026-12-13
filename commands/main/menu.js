@@ -1,6 +1,5 @@
 const { fmtUptime, sendCard } = require('../../lib/helpers');
 const buttons = require('../../lib/buttons');
-const settings = require('../../lib/settings');
 
 // category -> [icon, title, decoration]  (new folders get 📁 automatically)
 const CAT = {
@@ -75,17 +74,14 @@ module.exports = {
       t += `└────────────────●\n`;
     }
     t += `\n${s.footer}`;
+    await sendCard(sock, jid, m, t); // the text menu always goes first, so there is a menu even if buttons don't show
+
     if (s.buttons && !chosen && pick !== 'all') {
-      const row = (title, key) => ({ title, id: `${prefix}menu ${key}` });
+      const row = (title, key) => ({ title, rowId: `${prefix}menu ${key}` });
       const rows = Object.entries(cats).map(([k, v]) => row(`${k} (${v.length})`, k.toLowerCase()));
       try {
-        return await buttons.send(sock, jid, {
-          text: `✨ ${bold(s.botName)} ✨\n\n› Owner : ${s.ownerName}\n› Prefix : ${prefix}\n› Commands : ${commands.length}\n› Uptime : ${upS}`,
-          footer: s.footer, image: settings.imageSource(s.botImage),
-          buttons: [buttons.list('Open menu', [...rows, row('All commands', 'all')])]
-        }, m);
-      } catch (e) { console.warn('[menu] buttons failed:', e.message); } // fall back to the text menu
+        await buttons.sendList(sock, jid, { text: 'Choose a category', footer: s.footer, buttonText: 'Open menu', rows: [...rows, row('All commands', 'all')] }, m);
+      } catch (e) { console.warn('[menu] buttons failed:', e.message); }
     }
-    await sendCard(sock, jid, m, t);
   }
 };
