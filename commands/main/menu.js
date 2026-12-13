@@ -1,6 +1,5 @@
 const { fmtUptime, sendCard } = require('../../lib/helpers');
 const buttons = require('../../lib/buttons');
-const settings = require('../../lib/settings');
 
 // category -> [icon, title, decoration]  (new folders get 📁 automatically)
 const CAT = {
@@ -41,7 +40,7 @@ module.exports = {
   name: 'menu',
   aliases: ['help', 'cmds'],
   desc: 'Show all commands',
-  async run({ sock, jid, m, s, prefix, commands, args }) {
+  async run({ sock, jid, m, s, prefix, commands, args, isGroup }) {
     const tz = 'Asia/Colombo';
     const now = new Date();
     const date = now.toLocaleDateString('en-GB', { timeZone: tz, day: '2-digit', month: 'short', year: 'numeric' });
@@ -58,40 +57,45 @@ module.exports = {
     const up = process.uptime();
     const upS = (up >= 86400 ? Math.floor(up / 86400) + 'd ' : '') + Math.floor((up % 86400) / 3600) + 'h ' + Math.floor((up % 3600) / 60) + 'm';
 
-    let t =
+    const head =
       `✨ ${bold(s.botName)} ✨\n\n` +
       `👑 ${bold('Owner')} : ${bold(s.ownerName)}\n` +
       `⚡ ${bold('Prefix')} : ${bold(prefix)}\n` +
       `📦 ${bold('Cmds')} : ${bold(String(commands.length))}\n` +
       `🕐 ${bold(upS)}\n` +
-      `📅 ${bold(date)}\n` +
-      `┌🍭🎀🕊️ ──────────────────●\n`;
+      `📅 ${bold(date)}`;
 
-    if (s.buttons && !chosen && pick !== 'all') {
+    // Private chat: bot image (channel-forward style, shows on phone AND WhatsApp Web) + a separate list button below it.
+    // (One "interactive" message with an image header shows "message couldn't load" on WhatsApp Web, so it is not used.)
+    // Groups: WhatsApp silently drops list/button messages there, so groups always get the text menu.
+    let headSent = false;
+    if (s.buttons && !isGroup && !chosen && pick !== 'all') {
       const rows = Object.entries(cats).map(([k, v]) => {
         const [icon, title, deco] = CAT[k] || ['📁', k.toUpperCase(), '💗✨💥'];
         return { title: `${icon} ${bold(title)}`, description: `${deco}  ${v.length} commands`, rowId: `${prefix}menu ${k.toLowerCase()}` };
       });
       rows.push({ title: `📦 ${bold('ALL MENU')}`, description: `💗🎀💥  ${commands.length} commands`, rowId: `${prefix}menu all` });
-      const opts = { text: t.trim(), footer: s.footer, buttonText: 'Open menu', rows };
-      const image = settings.imageSource(s.botImage);
-      if (image) { // bot image on top + "forwarded from channel" look
-        try { return await buttons.sendListImage(sock, jid, { ...opts, image }, m); }
-        catch (e) { console.warn('[menu] image buttons failed:', e.message); }
-      }
       try {
-        return await buttons.sendList(sock, jid, opts, m);
+        await sendCard(sock, jid, m, `${head}\n\n${s.footer}`);
+        headSent = true;
+        return await buttons.sendList(sock, jid, { text: 'Select a category 👇', footer: s.footer, buttonText: 'Open menu', rows }, m);
       } catch (e) { console.warn('[menu] buttons failed:', e.message); } // falls back to the text menu below
     }
 
+    let body = '';
     for (const [cat, list] of Object.entries(cats)) {
       if (chosen && cat !== chosen) continue;
       const [icon, title, deco] = CAT[cat] || ['📁', cat.toUpperCase(), '💗✨💥'];
-      t += `\n┌${icon} ${bold(title)} ${deco} ●\n`;
-      for (const c of list) t += `│ ◉ ${prefix}${c.name}${argsOf(c)}${c.owner ? ' 🔒' : ''}\n`;
-      t += `└────────────────●\n`;
+      body += `\n┌${icon} ${bold(title)} ${deco} ●\n`;
+      for (const c of list) body += `│ ◉ ${prefix}${c.name}${argsOf(c)}${c.owner ? ' 🔒' : ''}\n`;
+      body += `└────────────────●\n`;
     }
-    t += `\n${s.footer}`;
-    await sendCard(sock, jid, m, t);
+    body += `\n${s.footer}`;
+
+    if (headSent) return sock.sendMessage(jid, { text: body.trim() }, { quoted: m });
+    // image captions are limited in length: short menu = one message, long menu = image card + the command list
+    if (head.length + body.length < 900) return sendCard(sock, jid, m, `${head}\n${body}`);
+    await sendCard(sock, jid, m, `${head}\n\n${s.footer}`);
+    await sock.sendMessage(jid, { text: body.trim() }, { quoted: m });
   }
 };
