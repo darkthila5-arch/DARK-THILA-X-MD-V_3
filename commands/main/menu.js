@@ -66,8 +66,10 @@ module.exports = {
       `🕐 ${bold(upS)}\n` +
       `📅 ${bold(date)}`;
 
-    // Button menu = ONE message: bot image + menu text + category buttons + channel-forward look (private chats AND groups).
-    // MENU_STYLE=list  -> a single "Open menu" list button instead of one button per category.
+    // Button menu. Style comes from the session's Settings page (menuStyle):
+    //   buttons -> ONE message: bot image + text + one button per category + channel-forward look (private chats AND groups)
+    //   select  -> bot image card, then an "Open menu" select list (groups: one interactive card with the select list)
+    // If a style fails, the other one / the text menu is used.
     let headSent = false;
     if (s.buttons && !chosen && pick !== 'all') {
       const rows = Object.entries(cats).map(([k, v]) => {
@@ -76,17 +78,17 @@ module.exports = {
       });
       rows.push({ title: `📦 ${bold('ALL MENU')}`, short: '📦 ALL MENU', description: `💗🎀💥  ${commands.length} commands`, rowId: `${prefix}menu all` });
       const image = settings.imageSource(s.botImage);
-      try {
-        return await buttons.sendMenuCard(sock, jid, {
-          text: head + '\n\n' + 'Select a category 👇', footer: s.footer, rows, image, style: process.env.MENU_STYLE === 'list' ? 'list' : 'quick'
-        }, m);
-      } catch (e) { console.warn('[menu] button card failed:', e.message); }
-      if (!isGroup) { // fallback in private chats: image card + list message
-        try {
-          await sendCard(sock, jid, m, `${head}\n\n${s.footer}`);
-          headSent = true;
-          return await buttons.sendList(sock, jid, { text: 'Select a category 👇', footer: s.footer, buttonText: 'Open menu', rows }, m);
-        } catch (e) { console.warn('[menu] list buttons failed:', e.message); }
+      const card = (style) => () => buttons.sendMenuCard(sock, jid, { text: head + '\n\n' + 'Select a category 👇', footer: s.footer, rows, image, style }, m);
+      const selectPrivate = async () => { // image card + classic list message (works on phone and WhatsApp Web)
+        await sendCard(sock, jid, m, `${head}\n\n${s.footer}`);
+        headSent = true;
+        return buttons.sendList(sock, jid, { text: 'Select a category 👇', footer: s.footer, buttonText: 'Open menu', rows }, m);
+      };
+      const order = s.menuStyle === 'select'
+        ? (isGroup ? [card('list'), card('quick')] : [selectPrivate])
+        : [card('quick'), ...(isGroup ? [] : [selectPrivate])];
+      for (const attempt of order) {
+        try { return await attempt(); } catch (e) { console.warn(`[menu] ${s.menuStyle} style failed:`, e.message); }
       }
     }
 

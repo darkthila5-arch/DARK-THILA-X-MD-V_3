@@ -47,6 +47,12 @@
         <h3 class="card-t">🔘 Buttons</h3>
         <div class="row"><div><b>Button menus</b><p>Show the menu and download choices as tappable buttons. Turn off if your WhatsApp does not display them.</p></div>
           <label class="switch" style="margin:0"><input type="checkbox" id="buttons"><i></i></label></div>
+        <label>Menu style</label>
+        <select id="menuStyle">
+          <option value="buttons">🔘 Buttons — bot image + one button per category (phone, WhatsApp Web &amp; groups)</option>
+          <option value="select">📋 Select list — bot image, then an “Open menu” list (best in private chats)</option>
+        </select>
+        <div class="note">Used when “Button menus” is on. If a style does not show on your WhatsApp, switch to the other one.</div>
       </section>
 
       <section class="glass">
@@ -102,7 +108,7 @@ const Q='?s='+encodeURIComponent(SID);
 const KEY='spw:'+SID;                                   // this session's password (kept separate from the admin password)
 const sapi=(path,opt={})=>api(path,{...opt,headers:{'x-session-password':sessionStorage.getItem(KEY)||''}});
 $('#lsess').textContent=SID;
-const F=['botName','footer','botImage','prefix','mainOwner','ownerName','rejectMsg','rejectImg','antideleteDest','forwardTo','statusEmoji'];
+const F=['botName','footer','botImage','prefix','mainOwner','ownerName','rejectMsg','rejectImg','antideleteDest','forwardTo','statusEmoji','menuStyle'];
 function prev(){
   $('#pName').textContent=$('#botName').value||'—';
   $('#pFooter').textContent=$('#footer').value||'—';

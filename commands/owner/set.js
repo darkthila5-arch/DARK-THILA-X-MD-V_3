@@ -8,7 +8,7 @@ const BOOL = { buttons: 'buttons', button: 'buttons', callreject: 'callReject', 
 module.exports = {
   name: 'set', aliases: ['settings', 'config'], owner: true,
   desc: 'Change any setting (same as the Settings website)',
-  usage: '.set name <text> | footer <text> | prefix <x> | owner <number> | ownername <text> | forward <number|off> | buttons on|off | callreject on|off | rejectmsg <text> | viewonce on|off | antidelete on|off | dest inbox|chat',
+  usage: '.set name <text> | footer <text> | prefix <x> | owner <number> | ownername <text> | forward <number|off> | buttons on|off | menustyle buttons|select | callreject on|off | rejectmsg <text> | viewonce on|off | antidelete on|off | dest inbox|chat',
   async run({ sock, args, reply, prefix }) {
     const id = sock.sessionId;
     const key = (args[0] || '').toLowerCase();
@@ -23,7 +23,7 @@ module.exports = {
         `• name      : ${c.botName}\n• footer    : ${c.footer}\n• prefix    : ${c.prefix}\n` +
         `• owner     : ${c.mainOwner || '—'}\n• ownername : ${c.ownerName}\n` +
         `• forward   : ${c.forwardTo || '— (own inbox)'}\n` +
-        `• buttons   : ${c.buttons ? 'ON' : 'OFF'}\n• callreject: ${c.callReject ? 'ON' : 'OFF'}\n• viewonce  : ${c.viewOnce ? 'ON' : 'OFF'}\n` +
+        `• buttons   : ${c.buttons ? 'ON' : 'OFF'}\n• menustyle : ${c.menuStyle}\n• callreject: ${c.callReject ? 'ON' : 'OFF'}\n• viewonce  : ${c.viewOnce ? 'ON' : 'OFF'}\n` +
         `• antidelete: ${c.antidelete ? 'ON' : 'OFF'} → ${c.antideleteDest}\n` +
         `• statusview: ${c.statusView ? 'ON' : 'OFF'}\n• statusreact: ${c.statusReact ? 'ON' : 'OFF'} ${c.statusEmoji || '(random)'}\n\n` +
         `Change: ${prefix}set <key> <value>   e.g. ${prefix}set name My Bot\n` +
@@ -43,6 +43,11 @@ module.exports = {
       if (!on(value) && !off(value)) return reply(`Usage: ${prefix}set ${key} on | off`);
       settings.set(id, { [BOOL[key]]: on(value) });
       return reply(`✅ ${key} ${on(value) ? 'ON' : 'OFF'}`);
+    }
+    if (key === 'menustyle') {
+      if (!/^(buttons|select)$/i.test(value)) return reply(`Usage: ${prefix}set menustyle buttons | select`);
+      settings.set(id, { menuStyle: value.toLowerCase() });
+      return reply(`✅ Menu style: ${value.toLowerCase()}`);
     }
     if (key === 'dest') {
       if (!/^(inbox|chat)$/i.test(value)) return reply(`Usage: ${prefix}set dest inbox | chat`);
