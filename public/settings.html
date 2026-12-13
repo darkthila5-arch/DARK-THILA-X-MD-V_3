@@ -153,7 +153,7 @@ async function load(){
     const st=await sapi('/api/settings'+Q);
     fill(st);
     $('#login').classList.add('hide');$('#panel').classList.remove('hide');
-    setBrand(st.botName+' · '+st.sessionLabel);
+    setBrand(st.botName);
   }catch(e){sessionStorage.removeItem(KEY);$('#lmsg').textContent=e.message;}
 }
 async function save(){

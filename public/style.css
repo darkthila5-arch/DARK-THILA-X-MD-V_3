@@ -195,3 +195,7 @@ img,svg,video{max-width:100%}
 .banner p{font-size:13px;margin-top:2px}
 @keyframes kb{from{transform:scale(1.03)}to{transform:scale(1.14) translate(-2%,-1%)}}
 @media(max-height:520px) and (orientation:landscape){.banner{height:150px}}
+
+/* header icon = banner image */
+img.logo{object-fit:cover;object-position:50% 25%;padding:2px;border-radius:50%;width:36px;height:36px}
+.nav:has(.links.hide) .brand span{display:inline}

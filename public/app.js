@@ -23,7 +23,7 @@ function mountNav(active, showLinks = true) {
   document.body.insertAdjacentHTML('afterbegin',
     `<div class="bg"><i></i><i></i><i></i></div><div class="fx">${Array.from({length:34},()=>`<b class="rd" style="left:${Math.random()*100}%;height:${18+Math.random()*26}px;opacity:${.25+Math.random()*.45};animation-duration:${.8+Math.random()*.9}s;animation-delay:${-Math.random()*2}s"></b>`).join('')}</div>
      <header class="nav">
-       <a class="brand" href="/"><div class="logo">⚡</div><span id="brandName">MD BOT</span></a>
+       <a class="brand" href="/"><img class="logo" src="/hero.webp" alt=""><span id="brandName">DARK THILA X MD V_3</span></a>
        <nav class="links ${showLinks ? '' : 'hide'}">
          <a href="/" class="${active === 'pair' ? 'on' : ''}">Pair</a>
          ${active === 'sessions' ? '<a href="/sessions" class="on">Sessions</a>' : ''}
@@ -31,6 +31,13 @@ function mountNav(active, showLinks = true) {
        </nav>
      </header>`);
 }
+// real bot name in the header + banner image as the browser tab icon
+document.addEventListener('DOMContentLoaded', () => {
+  if (!$('link[rel=icon]')) document.head.insertAdjacentHTML('beforeend', '<link rel="icon" href="/og.jpg">');
+  const b = $('#brandName');
+  if (b) fetch('/api/status').then((r) => r.json()).then((s) => { if (s.botName && b.textContent === 'DARK THILA X MD V_3') b.textContent = s.botName; }).catch(() => {});
+});
+
 function setBrand(name) { const b = $('#brandName'); if (b) b.textContent = name; const t = $('#hTitle'); if (t) t.textContent = name; document.title = name; }
 
 // hero image banner (same art as the Link page) at the top of the page
