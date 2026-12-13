@@ -78,15 +78,16 @@ module.exports = {
       });
       rows.push({ title: `📦 ${bold('ALL MENU')}`, short: '📦 ALL MENU', description: `💗🎀💥  ${commands.length} commands`, rowId: `${prefix}menu all` });
       const image = settings.imageSource(s.botImage);
-      const card = (style) => () => buttons.sendMenuCard(sock, jid, { text: head + '\n\n' + 'Select a category 👇', footer: s.footer, rows, image, style }, m);
+      const card = (style) => async () => { const r = await buttons.sendMenuCard(sock, jid, { text: head + '\n\n' + 'Select a category 👇', footer: s.footer, rows, image, style }, m); console.log(`[menu] sent ${style} card`); return r; };
       const selectPrivate = async () => { // image card + classic list message (works on phone and WhatsApp Web)
         await sendCard(sock, jid, m, `${head}\n\n${s.footer}`);
         headSent = true;
         return buttons.sendList(sock, jid, { text: 'Select a category 👇', footer: s.footer, buttonText: 'Open menu', rows }, m);
       };
+      // Every style sends ONE message (image + buttons) in private chats AND groups; the old two-message flow is only the last fallback.
       const order = s.menuStyle === 'select'
-        ? (isGroup ? [card('list'), card('quick')] : [selectPrivate])
-        : [card('quick'), ...(isGroup ? [] : [selectPrivate])];
+        ? [card('list'), card('quick'), ...(isGroup ? [] : [selectPrivate])]
+        : [card('quick'), card('list'), ...(isGroup ? [] : [selectPrivate])];
       for (const attempt of order) {
         try { return await attempt(); } catch (e) { console.warn(`[menu] ${s.menuStyle} style failed:`, e.message); }
       }
