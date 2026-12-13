@@ -22,14 +22,14 @@ module.exports = {
     // noStyle: the text is already formatted (auto-bold would break the "> " quote line)
     await sock.sendMessage(jid, { ...(img ? { ...img, caption } : { text: caption }), noStyle: true }, { quoted: m });
 
-    // then the voice note, then the video note (both optional, uploaded on the Settings page)
+    // then the voice note, then the video note (optional, from the Settings page), both in the channel-forward style
     for (const [src, kind] of [[s.aliveAudio, 'audio'], [s.aliveVideo, 'video']]) {
       if (!src) continue;
       try {
         const buf = await aliveMedia.prepare(src, kind);
         await sock.sendMessage(jid, kind === 'audio'
-          ? { audio: buf, mimetype: 'audio/ogg; codecs=opus', ptt: true, noChannel: true }
-          : { video: buf, mimetype: 'video/mp4', ptv: true, noChannel: true });
+          ? { audio: buf, mimetype: 'audio/ogg; codecs=opus', ptt: true }
+          : { video: buf, mimetype: 'video/mp4', ptv: true });
       } catch (e) { console.error(`[alive] ${kind}:`, e.message); }
     }
   }

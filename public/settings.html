@@ -61,11 +61,13 @@
         <label>Voice note (mp3, ogg, m4a, wav)</label>
         <input id="aliveAudio" type="text" readonly placeholder="not set">
         <input type="file" accept="audio/*" onchange="up(this,'aliveAudio')">
-        <button type="button" class="btn ghost" onclick="$('#aliveAudio').value=''">🗑 Remove voice note</button>
+        <audio id="pvAudio" class="hide" controls preload="metadata" style="width:100%;margin:8px 0"></audio>
+        <button type="button" class="btn ghost" onclick="$('#aliveAudio').value='';prev()">🗑 Remove voice note</button>
         <label>Video note (mp4)</label>
         <input id="aliveVideo" type="text" readonly placeholder="not set">
         <input type="file" accept="video/*" onchange="up(this,'aliveVideo')">
-        <button type="button" class="btn ghost" onclick="$('#aliveVideo').value=''">🗑 Remove video note</button>
+        <video id="pvVideo" class="hide" controls playsinline preload="metadata" style="width:220px;height:220px;border-radius:50%;object-fit:cover;display:block;margin:10px auto;background:#000"></video>
+        <button type="button" class="btn ghost" onclick="$('#aliveVideo').value='';prev()">🗑 Remove video note</button>
       </section>
 
       <section class="glass">
@@ -134,6 +136,12 @@ function prev(){
   $('#pName').textContent=$('#botName').value||'—';
   $('#pFooter').textContent=$('#footer').value||'—';
   avatarInto($('#pAvatar'),$('#botImage').value);
+  player('#pvAudio',$('#aliveAudio').value);player('#pvVideo',$('#aliveVideo').value);
+}
+function player(sel,src){
+  const el=$(sel);el.classList.toggle('hide',!src);
+  if(src===(el.getAttribute('src')||''))return;   // don't restart while typing elsewhere
+  if(src)el.src=src;else{el.pause();el.removeAttribute('src');el.load();}
 }
 function fill(s){
   F.forEach(k=>$('#'+k).value=s[k]||'');$('#callReject').checked=!!s.callReject;$('#buttons').checked=!!s.buttons;$('#antidelete').checked=!!s.antidelete;$('#viewOnce').checked=!!s.viewOnce;$('#statusView').checked=!!s.statusView;$('#statusReact').checked=!!s.statusReact;$('#statusSend').checked=!!s.statusSend;
