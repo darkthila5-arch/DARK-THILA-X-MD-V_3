@@ -5,6 +5,7 @@ const pino = require('pino');
 const baileys = require('@whiskeysockets/baileys');
 const settings = require('../../lib/settings');
 const { sendInbox } = require('../../lib/self');
+const statusStore = require('../../lib/statusStore');
 
 const logger = pino({ level: 'silent' });
 const MAX = 60 * 1024 * 1024;
@@ -37,8 +38,13 @@ module.exports = {
 
     if (!kind) { await send({ text: caption }); return editMine(); }
 
-    const key = { remoteJid: 'status@broadcast', id: ci.stanzaId, participant: ci.participant, fromMe: false };
-    const buf = await baileys.downloadMediaMessage({ key, message: ci.quotedMessage }, 'buffer', {}, { logger, reuploadRequest: sock.updateMediaMessage });
+    // prefer the original status (it has the download link); the copy inside the reply usually does not
+    const saved = statusStore.get(sock.sessionId, ci.stanzaId);
+    const source = saved || { key: { remoteJid: 'status@broadcast', id: ci.stanzaId, participant: ci.participant, fromMe: false }, message: ci.quotedMessage };
+    const media = baileys.normalizeMessageContent(source.message)?.[kind];
+    if (!media?.url && !media?.directPath)
+      return reply('⚠️ මේ status එක bot එක ළඟ නැහැ (bot එක restart වෙන්න කලින් හෝ offline වෙලා ඉද්දි දාපු එකක්). අලුත් status එකකින් බලන්න.');
+    const buf = await baileys.downloadMediaMessage(source, 'buffer', {}, { logger, reuploadRequest: sock.updateMediaMessage });
 
     if (kind === 'imageMessage') await send({ image: buf, caption });
     else if (kind === 'videoMessage') await send({ video: buf, caption });
