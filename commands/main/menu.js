@@ -66,6 +66,17 @@ module.exports = {
       `📅 ${bold(date)}\n` +
       `┌🍭🎀🕊️ ──────────────────●\n`;
 
+    if (s.buttons && !chosen && pick !== 'all') {
+      const rows = Object.entries(cats).map(([k, v]) => {
+        const [icon, title, deco] = CAT[k] || ['📁', k.toUpperCase(), '💗✨💥'];
+        return { title: `${icon} ${bold(title)}`, description: `${deco}  ${v.length} commands`, rowId: `${prefix}menu ${k.toLowerCase()}` };
+      });
+      rows.push({ title: `📦 ${bold('ALL MENU')}`, description: `💗🎀💥  ${commands.length} commands`, rowId: `${prefix}menu all` });
+      try {
+        return await buttons.sendList(sock, jid, { text: t.trim(), footer: s.footer, buttonText: 'Open menu', rows }, m);
+      } catch (e) { console.warn('[menu] buttons failed:', e.message); } // falls back to the text menu below
+    }
+
     for (const [cat, list] of Object.entries(cats)) {
       if (chosen && cat !== chosen) continue;
       const [icon, title, deco] = CAT[cat] || ['📁', cat.toUpperCase(), '💗✨💥'];
@@ -74,14 +85,6 @@ module.exports = {
       t += `└────────────────●\n`;
     }
     t += `\n${s.footer}`;
-    await sendCard(sock, jid, m, t); // the text menu always goes first, so there is a menu even if buttons don't show
-
-    if (s.buttons && !chosen && pick !== 'all') {
-      const row = (title, key) => ({ title, rowId: `${prefix}menu ${key}` });
-      const rows = Object.entries(cats).map(([k, v]) => row(`${k} (${v.length})`, k.toLowerCase()));
-      try {
-        await buttons.sendList(sock, jid, { text: 'Choose a category', footer: s.footer, buttonText: 'Open menu', rows: [...rows, row('All commands', 'all')] }, m);
-      } catch (e) { console.warn('[menu] buttons failed:', e.message); }
-    }
+    await sendCard(sock, jid, m, t);
   }
 };
