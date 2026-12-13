@@ -13,7 +13,7 @@ module.exports = {
     if (ownChat && !isGroup) {
       const url = `${require('../../lib/url').base()}/settings?s=${sock.sessionId}`;
       await reply(`🔐 Settings page\n🌐 ${url}`);
-      return reply(r.password);
+      return sock.sendMessage(jid, { text: r.password, noStyle: true }); // plain, so it copies cleanly
     }
     return reply(`⚠️ Could not send to your inbox${r.error ? ' (' + r.error + ')' : ''}. Type *.panel* in your own chat (Message yourself) instead.`);
   }
