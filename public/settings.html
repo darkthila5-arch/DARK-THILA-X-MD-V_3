@@ -4,7 +4,7 @@
 
   <section id="login" class="glass center" style="max-width:420px;margin:40px auto">
     <div style="font-size:42px">🔒</div>
-    <h1 class="grad" style="font-size:22px;margin:6px 0 4px">Admin Login</h1>
+    <h1 class="grad" style="font-size:22px;margin:6px 0 4px">Settings Login</h1>
     <p style="margin-bottom:6px">Session: <b id="lsess" style="color:#fff">main</b></p>
     <p style="margin-bottom:18px">Enter your <b style="color:#fff">settings password</b> (shown on the link page right after linking, or sent to your WhatsApp inbox). Lost it? Send <b style="color:#fff">.panel</b> from your bot number.</p>
     <input id="pw" type="password" placeholder="Settings password" onkeydown="if(event.key==='Enter')load()">
@@ -102,7 +102,6 @@
 
       <div style="display:flex;gap:10px;flex-wrap:wrap">
         <button class="btn" onclick="save()">💾 Save settings</button>
-        <a class="btn ghost" href="/sessions">🔗 Manage sessions</a>
       </div>
     </div>
   </div>

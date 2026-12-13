@@ -26,7 +26,7 @@ function mountNav(active, showLinks = true) {
        <a class="brand" href="/"><div class="logo">⚡</div><span id="brandName">MD BOT</span></a>
        <nav class="links ${showLinks ? '' : 'hide'}">
          <a href="/" class="${active === 'pair' ? 'on' : ''}">Pair</a>
-         <a href="/sessions" class="${active === 'sessions' ? 'on' : ''}">Sessions</a>
+         ${active === 'sessions' ? '<a href="/sessions" class="on">Sessions</a>' : ''}
          <a href="/settings" class="${active === 'settings' ? 'on' : ''}">Settings</a>
        </nav>
      </header>`);
