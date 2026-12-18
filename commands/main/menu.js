@@ -2,15 +2,19 @@ const { fmtUptime, sendCard } = require('../../lib/helpers');
 const buttons = require('../../lib/buttons');
 const settings = require('../../lib/settings');
 
-// category -> [icon, title, decoration]  (new folders get 📁 automatically)
+// ───── MENU LOOK ─────  (change any symbol here; plain text symbols, no emojis)
+// category -> [symbol, title]   (new folders get the DEFAULT symbol automatically)
 const CAT = {
-  Main:     ['⚙️', 'GENERAL',  '💗🍓💥'],
-  Group:    ['👥', 'GROUP',    '💗🌸💥'],
-  Download: ['📥', 'DOWNLOAD', '💗🧸💥'],
-  News:     ['📰', 'NEWS',     '💗🍯💥'],
-  Status:   ['📸', 'STATUS',   '💗📸💥'],
-  Owner:    ['👑', 'OWNER',    '💗🔮💥']
+  Main:     ['❖', 'GENERAL'],
+  Group:    ['✦', 'GROUP'],
+  Download: ['◈', 'DOWNLOAD'],
+  News:     ['✧', 'NEWS'],
+  Status:   ['❂', 'STATUS'],
+  Owner:    ['✪', 'OWNER']
 };
+const DEFAULT = '❃';   // symbol for a new category
+const ARROW = '➤';     // in front of every line / command
+const LOCK = '✦';      // shown after owner-only commands
 // shown after the command name, e.g.  .song <name>   (a command's own `usage` field wins)
 const ARGS = {
   tt: '<link>', fb: '<link>', ig: '<link>', tw: '<link>', pin: '<link>', tts: '<search>', apk: '<app name>',
@@ -59,12 +63,13 @@ module.exports = {
     const upS = (up >= 86400 ? Math.floor(up / 86400) + 'd ' : '') + Math.floor((up % 86400) / 3600) + 'h ' + Math.floor((up % 3600) / 60) + 'm';
 
     const head =
-      `✨ ${bold(s.botName)} ✨\n\n` +
-      `👑 ${bold('Owner')} : ${bold(s.ownerName)}\n` +
-      `⚡ ${bold('Prefix')} : ${bold(prefix)}\n` +
-      `📦 ${bold('Cmds')} : ${bold(String(commands.length))}\n` +
-      `🕐 ${bold(upS)}\n` +
-      `📅 ${bold(date)}`;
+      `╭─❖ ${bold(s.botName)} ❖\n` +
+      `│ ${ARROW} ${bold('Owner')} : ${bold(s.ownerName)}\n` +
+      `│ ${ARROW} ${bold('Prefix')} : ${bold(prefix)}\n` +
+      `│ ${ARROW} ${bold('Cmds')} : ${bold(String(commands.length))}\n` +
+      `│ ${ARROW} ${bold('Uptime')} : ${bold(upS)}\n` +
+      `│ ${ARROW} ${bold('Date')} : ${bold(date)}\n` +
+      `╰────────────❖`;
 
     // Button menu. Style comes from the session's Settings page (menuStyle):
     //   buttons -> ONE message: bot image + text + one button per category + channel-forward look (private chats AND groups)
@@ -73,16 +78,16 @@ module.exports = {
     let headSent = false;
     if (s.buttons && !chosen && pick !== 'all') {
       const rows = Object.entries(cats).map(([k, v]) => {
-        const [icon, title, deco] = CAT[k] || ['📁', k.toUpperCase(), '💗✨💥'];
-        return { title: `${icon} ${bold(title)}`, short: `${icon} ${title}`, description: `${deco}  ${v.length} commands`, rowId: `${prefix}menu ${k.toLowerCase()}` };
+        const [icon, title] = CAT[k] || [DEFAULT, k.toUpperCase()];
+        return { title: `${icon} ${bold(title)}`, short: `${icon} ${title}`, description: `${ARROW} ${v.length} commands`, rowId: `${prefix}menu ${k.toLowerCase()}` };
       });
-      rows.push({ title: `📦 ${bold('ALL MENU')}`, short: '📦 ALL MENU', description: `💗🎀💥  ${commands.length} commands`, rowId: `${prefix}menu all` });
+      rows.push({ title: `❖ ${bold('ALL MENU')}`, short: '❖ ALL MENU', description: `${ARROW} ${commands.length} commands`, rowId: `${prefix}menu all` });
       const image = settings.imageSource(s.botImage);
-      const card = (style) => async () => { const r = await buttons.sendMenuCard(sock, jid, { text: head + '\n\n' + 'Select a category 👇', footer: s.footer, rows, image, style }, m); console.log(`[menu] sent ${style} card`); return r; };
+      const card = (style) => async () => { const r = await buttons.sendMenuCard(sock, jid, { text: head + '\n\n' + `Select a category ${ARROW}`, footer: s.footer, rows, image, style }, m); console.log(`[menu] sent ${style} card`); return r; };
       const selectPrivate = async () => { // image card + classic list message (works on phone and WhatsApp Web)
         await sendCard(sock, jid, m, `${head}\n\n${s.footer}`);
         headSent = true;
-        return buttons.sendList(sock, jid, { text: 'Select a category 👇', footer: s.footer, buttonText: 'Open menu', rows }, m);
+        return buttons.sendList(sock, jid, { text: `Select a category ${ARROW}`, footer: s.footer, buttonText: 'Open menu', rows }, m);
       };
       // Every style sends ONE message (image + buttons) in private chats AND groups; the old two-message flow is only the last fallback.
       const order = s.menuStyle === 'select'
@@ -93,14 +98,15 @@ module.exports = {
       }
     }
 
-    let body = '';
+    let body = '', hasOwner = false;
     for (const [cat, list] of Object.entries(cats)) {
       if (chosen && cat !== chosen) continue;
-      const [icon, title, deco] = CAT[cat] || ['📁', cat.toUpperCase(), '💗✨💥'];
-      body += `\n┌${icon} ${bold(title)} ${deco} ●\n`;
-      for (const c of list) body += `│ ◉ ${prefix}${c.name}${argsOf(c)}${c.owner ? ' 🔒' : ''}\n`;
-      body += `└────────────────●\n`;
+      const [icon, title] = CAT[cat] || [DEFAULT, cat.toUpperCase()];
+      body += `\n╭─${icon} ${bold(title)} ${icon}\n`;
+      for (const c of list) { body += `│ ${ARROW} ${prefix}${c.name}${argsOf(c)}${c.owner ? ' ' + LOCK : ''}\n`; if (c.owner) hasOwner = true; }
+      body += `╰────────────${icon}\n`;
     }
+    if (hasOwner) body += `\n${LOCK} = ${bold('owner only')}\n`;
     body += `\n${s.footer}`;
 
     if (headSent) return sock.sendMessage(jid, { text: body.trim() }, { quoted: m });
