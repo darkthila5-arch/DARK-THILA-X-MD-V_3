@@ -118,9 +118,17 @@ Protections: max `MAX_PENDING` visitors linking at the same time (default 5), un
 main:     alive, ping, menu, owner
 group:    kick, add, promote, demote, mute, unmute, setname, setdesc, link, tagall, hidetag, leave
 download: song, video, tt, fb, ig
-owner:    setbotname, setfooter, block, unblock, restart (this session only), panel
+owner:    setbotname, setfooter, setimg, block, unblock, restart (this session only), panel
 ```
 Default prefix is `.` (changeable in Settings).
+
+**Change the bot image from WhatsApp** (owner only):
+```
+.setimg            (reply to a photo, or send a photo with this caption)
+.setimg <link>     (direct image link, or a page link like postimg / pinterest)
+.setimg remove
+```
+On the web settings page you can also pick a photo (phone or PC) or paste a link and press **⬇️ Use this link**.
 
 ## 8a. Download commands (TikTok / Facebook / Instagram)
 ```

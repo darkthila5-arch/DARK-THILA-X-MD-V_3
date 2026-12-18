@@ -29,9 +29,14 @@
         <h3 class="card-t">🤖 Bot identity</h3>
         <label>Bot name</label><input id="botName" type="text" oninput="prev()">
         <label>Footer text</label><input id="footer" type="text" oninput="prev()">
-        <label>Bot image (URL or upload)</label>
-        <input id="botImage" type="text" placeholder="https://…" oninput="prev()">
+        <label>Bot image</label>
+        <input id="botImage" type="text" placeholder="Paste an image link (https://…)" oninput="prev()">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin:-6px 0 12px">
+          <button type="button" class="btn ghost" onclick="useLink('botImage')">⬇️ Use this link</button>
+          <button type="button" class="btn ghost" onclick="$('#botImage').value='';prev()">🗑 Remove</button>
+        </div>
         <input type="file" accept="image/*" onchange="up(this,'botImage')">
+        <div class="note">📱 Works on phones too — pick a photo from your gallery or paste a link. Photos are resized automatically. Press <b>Save</b> after. You can also use <b>.setimg</b> in WhatsApp (reply to a photo).</div>
         <label>Command prefix</label><input id="prefix" type="text" maxlength="3">
       </section>
 
@@ -75,8 +80,12 @@
         <div class="row"><div><b>Auto reject calls</b><p>Reject incoming calls and send a message.</p></div>
           <label class="switch" style="margin:0"><input type="checkbox" id="callReject"><i></i></label></div>
         <label>Message</label><textarea id="rejectMsg" rows="3"></textarea>
-        <label>Image (URL or upload — empty = bot image)</label>
+        <label>Image (link or upload — empty = bot image)</label>
         <input id="rejectImg" type="text" placeholder="https://…">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin:-6px 0 12px">
+          <button type="button" class="btn ghost" onclick="useLink('rejectImg')">⬇️ Use this link</button>
+          <button type="button" class="btn ghost" onclick="$('#rejectImg').value=''">🗑 Remove</button>
+        </div>
         <input type="file" accept="image/*" onchange="up(this,'rejectImg')">
       </section>
 
@@ -161,14 +170,44 @@ async function save(){
   try{fill(await sapi('/api/settings'+Q,{method:'POST',body:JSON.stringify(b)}));toast('✅ Settings saved');}
   catch(e){toast(e.message,'err');}
 }
-function up(inp,field){
+// photo -> resized JPEG (max 1280px). Phone photos are huge / HEIC / odd types; this makes them small and safe to upload
+function shrink(file,max=1280){
+  return new Promise((res,rej)=>{
+    const url=URL.createObjectURL(file),img=new Image();
+    img.onload=()=>{
+      URL.revokeObjectURL(url);
+      const k=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));
+      const w=Math.max(1,Math.round(img.naturalWidth*k)),h=Math.max(1,Math.round(img.naturalHeight*k));
+      const c=document.createElement('canvas');c.width=w;c.height=h;
+      const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(img,0,0,w,h);
+      res(c.toDataURL('image/jpeg',.88));
+    };
+    img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('Could not read this image'));};
+    img.src=url;
+  });
+}
+const readRaw=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(new Error('Could not read the file'));r.readAsDataURL(f);});
+async function up(inp,field){
   const f=inp.files[0];if(!f)return;
-  const r=new FileReader();
-  r.onload=async()=>{
-    try{const j=await sapi('/api/upload'+Q,{method:'POST',body:JSON.stringify({dataUrl:r.result})});
-      $('#'+field).value=j.url;prev();toast('File uploaded — press Save');}
-    catch(e){toast(e.message,'err');}
-  };r.readAsDataURL(f);
+  try{
+    const isImg=/^image\//.test(f.type)||/\.(jpe?g|png|webp|heic|heif)$/i.test(f.name);
+    toast('Uploading…');
+    let dataUrl;
+    if(isImg){try{dataUrl=await shrink(f);}catch(e){dataUrl=await readRaw(f);}}   // can't decode? send the original
+    else dataUrl=await readRaw(f);
+    const j=await sapi('/api/upload'+Q,{method:'POST',body:JSON.stringify({dataUrl})});
+    $('#'+field).value=j.url;prev();toast('✅ File uploaded — press Save');
+  }catch(e){toast(e.message,'err');}
+  inp.value='';   // lets you pick the same file again
+}
+async function useLink(field){
+  const v=$('#'+field).value.trim();
+  if(!/^https?:\/\//i.test(v))return toast('Paste an image link first (https://…)','err');
+  try{
+    toast('Downloading image…');
+    const j=await sapi('/api/upload-url'+Q,{method:'POST',body:JSON.stringify({url:v})});
+    $('#'+field).value=j.url;prev();toast('✅ Image added — press Save');
+  }catch(e){toast(e.message,'err');}
 }
 if(sessionStorage.getItem(KEY))load();
 </script></body></html>

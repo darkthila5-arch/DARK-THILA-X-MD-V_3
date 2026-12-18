@@ -10,6 +10,7 @@ const settings = require('./lib/settings');
 const urls = require('./lib/url');
 const loader = require('./lib/loader');
 const aliveMedia = require('./lib/aliveMedia');
+const imgsave = require('./lib/imgsave');
 loader.load();
 const bot = require('./lib/bot');
 
@@ -89,7 +90,7 @@ app.get('/api/commands', (req, res) =>
 );
 
 // ───── public self-service linking: a visitor links THEIR OWN number (no admin password) ─────
-const hits = { start: new Map(), pair: new Map() };
+const hits = { start: new Map(), pair: new Map(), url: new Map() };
 const limit = (kind, ip, max, windowMs) => {
   const now = Date.now();
   const list = (hits[kind].get(ip) || []).filter((t) => now - t < windowMs);
@@ -135,10 +136,24 @@ const settingsOut = (id, extra) => ({
   sessionId: id, sessionLabel: bot.get(id).label, sessionOwner: bot.get(id).number || ''
 });
 app.get('/api/settings', sessionAuth, (req, res) => res.json(settingsOut(req.sid)));
-app.post('/api/settings', sessionAuth, (req, res) => {
-  settings.set(req.sid, req.body || {});
+app.post('/api/settings', sessionAuth, async (req, res) => {
+  const body = { ...(req.body || {}) };
+  // an image LINK is downloaded once and kept on the server (links die / block hot-linking; a saved file always works)
+  for (const k of ['botImage', 'rejectImg']) {
+    const v = String(body[k] || '').trim();
+    if (!/^https?:\/\//i.test(v)) continue;
+    try { limit('url', req.ip, 30, 3600e3); body[k] = await imgsave.fromUrl(v); }
+    catch (e) { console.warn(`[settings] ${k} link kept as it is:`, e.message); }
+  }
+  settings.set(req.sid, body);
   res.json(settingsOut(req.sid));
 });
+
+// "Use this link" button: download the image from a link and keep it on the server
+app.post('/api/upload-url', sessionAuth, wrap(async (req) => {
+  limit('url', req.ip, 30, 3600e3);
+  return { url: await imgsave.fromUrl(req.body?.url) };
+}));
 
 app.post('/api/upload', sessionAuth, express.json({ limit: '23mb' }), (req, res) => {
   const m = /^data:(image|audio|video)\/[\w.+-]+(?:;[^,;]+)*;base64,(.+)$/.exec(req.body?.dataUrl || '');
@@ -146,7 +161,7 @@ app.post('/api/upload', sessionAuth, express.json({ limit: '23mb' }), (req, res)
   const buf = Buffer.from(m[2], 'base64');
   if (buf.length > 16 * 1024 * 1024) return res.status(400).json({ error: 'File is too big (max 16MB)' });
   let ext;
-  if (m[1] === 'image') ext = /^data:image\/(png|jpe?g|webp);/.exec(req.body.dataUrl)?.[1].replace('jpeg', 'jpg');
+  if (m[1] === 'image') ext = imgsave.detect(buf); // real type from the file itself (phones send odd mime types)
   else if (buf.length >= 12) { const t = aliveMedia.detect(buf); if (t?.kinds.includes(m[1])) ext = t.ext; }
   if (!ext) return res.status(400).json({ error: 'This file type is not supported' });
   const file = `${Date.now()}-${crypto.randomBytes(4).toString('hex')}.${ext}`;
