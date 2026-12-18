@@ -10,7 +10,7 @@ const { react } = require('../../lib/react');
 module.exports = {
   name: 'viewonce', aliases: ['vv'], owner: true,
   desc: 'Save a view-once message (reply to it with .vv)',
-  usage: '.vv (reply to a view-once) | .vv here | .viewonce on|off',
+  usage: '.vv (reply to a view-once) | .vv here | .viewonce on | .viewonce off',
   async run({ sock, m, jid, text, reply, prefix }) {
     const a = (text || '').trim().toLowerCase();
     const id = sock.sessionId;

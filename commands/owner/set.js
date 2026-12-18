@@ -8,7 +8,8 @@ const BOOL = { buttons: 'buttons', button: 'buttons', callreject: 'callReject', 
 module.exports = {
   name: 'set', aliases: ['settings', 'config'], owner: true,
   desc: 'Change any setting (same as the Settings website)',
-  usage: '.set name <text> | footer <text> | prefix <x> | owner <number> | ownername <text> | forward <number|off> | buttons on|off | menustyle buttons|select | callreject on|off | rejectmsg <text> | viewonce on|off | antidelete on|off | dest inbox|chat | send on|off | sendmsg <text|off>',
+  // order = same groups as the Settings page: identity · menu · calls · savers · status
+  usage: '.set | name <text> | footer <text> | prefix <x> | owner <number> | ownername <text> | buttons on|off | menustyle buttons|select | callreject on|off | rejectmsg <text> | viewonce on|off | antidelete on|off | dest inbox|chat | forward <number|off> | statusview on|off | statusreact on|off | statusemoji <emoji> | send on|off | sendmsg <text|off>',
   async run({ sock, args, reply, prefix }) {
     const id = sock.sessionId;
     const key = (args[0] || '').toLowerCase();
@@ -18,16 +19,23 @@ module.exports = {
 
     if (!key) {
       const c = settings.get(id);
+      const yn = (v) => (v ? 'ON' : 'OFF');
+      const rows = [
+        ['name', c.botName], ['footer', c.footer], ['prefix', c.prefix], ['owner', c.mainOwner || '—'], ['ownername', c.ownerName],
+        ['buttons', yn(c.buttons)], ['menustyle', c.menuStyle],
+        ['callreject', yn(c.callReject)], ['rejectmsg', c.rejectMsg || '—'],
+        ['viewonce', yn(c.viewOnce)], ['antidelete', yn(c.antidelete)], ['dest', c.antideleteDest],
+        ['forward', c.forwardTo || '— (own inbox)'],
+        ['statusview', yn(c.statusView)], ['statusreact', yn(c.statusReact)], ['statusemoji', c.statusEmoji || 'random'],
+        ['send', yn(c.statusSend)], ['sendmsg', c.sendMsg || '—']
+      ];
       return reply(
-        `⚙️ *Settings*\n\n` +
-        `• name      : ${c.botName}\n• footer    : ${c.footer}\n• prefix    : ${c.prefix}\n` +
-        `• owner     : ${c.mainOwner || '—'}\n• ownername : ${c.ownerName}\n` +
-        `• forward   : ${c.forwardTo || '— (own inbox)'}\n` +
-        `• buttons   : ${c.buttons ? 'ON' : 'OFF'}\n• menustyle : ${c.menuStyle}\n• callreject: ${c.callReject ? 'ON' : 'OFF'}\n• viewonce  : ${c.viewOnce ? 'ON' : 'OFF'}\n` +
-        `• antidelete: ${c.antidelete ? 'ON' : 'OFF'} → ${c.antideleteDest}\n` +
-        `• statusview: ${c.statusView ? 'ON' : 'OFF'}\n• statusreact: ${c.statusReact ? 'ON' : 'OFF'} ${c.statusEmoji || '(random)'}\n• send      : ${c.statusSend ? 'ON' : 'OFF'}\n• sendmsg   : ${c.sendMsg || '—'}\n\n` +
-        `Change: ${prefix}set <key> <value>   e.g. ${prefix}set name My Bot\n` +
-        `Forward deleted/view-once items to another number: ${prefix}set forward 94771234567  (off = back to own inbox)`
+        `╭─❖ SETTINGS ❖\n` +
+        rows.map(([k, v]) => `│ ➤ ${k.padEnd(11)}: ${v}`).join('\n') + '\n' +
+        `╰────────────❖\n\n` +
+        `Change: ${prefix}set <name> <value>\n` +
+        `Example: ${prefix}set name My Bot\n` +
+        `Forward deleted / view-once items to another number: ${prefix}set forward 94771234567  (off = own inbox)`
       );
     }
 

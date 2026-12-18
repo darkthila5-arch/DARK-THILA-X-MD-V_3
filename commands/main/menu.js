@@ -41,6 +41,17 @@ const argsOf = (c) => {
   return ARGS[c.name] ? ' ' + ARGS[c.name] : '';
 };
 
+// A usage like ".set name <text> | footer <text> | …" is listed one option per line (each line is a complete, copyable
+// command). Owner commands always; other commands only when the options are long.
+const INLINE_MAX = 34;
+function optionLines(c, prefix) {
+  if (!c.usage) return null;
+  const items = c.usage.split(/\s+\|\s+/).map((x) => x.trim()).filter(Boolean);
+  if (items.length < 3) return null;
+  if (!c.owner && c.usage.replace(/^\S+\s*/, '').length <= INLINE_MAX) return null; // owner commands are ALWAYS listed one per line
+  return items.map((x) => (x.startsWith('.') ? prefix + x.slice(1) : `${prefix}${c.name} ${x}`));
+}
+
 module.exports = {
   name: 'menu',
   aliases: ['help', 'cmds'],
@@ -103,7 +114,12 @@ module.exports = {
       if (chosen && cat !== chosen) continue;
       const [icon, title] = CAT[cat] || [DEFAULT, cat.toUpperCase()];
       body += `\n╭─${icon} ${bold(title)} ${icon}\n`;
-      for (const c of list) { body += `│ ${ARROW} ${prefix}${c.name}${argsOf(c)}${c.owner ? ' ' + LOCK : ''}\n`; if (c.owner) hasOwner = true; }
+      for (const c of list) {
+        const lines = optionLines(c, prefix);
+        if (lines) lines.forEach((l, i) => { body += `│ ${ARROW} ${l}${i === 0 && c.owner ? ' ' + LOCK : ''}\n`; });
+        else body += `│ ${ARROW} ${prefix}${c.name}${argsOf(c)}${c.owner ? ' ' + LOCK : ''}\n`;
+        if (c.owner) hasOwner = true;
+      }
       body += `╰────────────${icon}\n`;
     }
     if (hasOwner) body += `\n${LOCK} = ${bold('owner only')}\n`;
