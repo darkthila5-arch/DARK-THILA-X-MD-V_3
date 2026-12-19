@@ -270,6 +270,7 @@ async function poll(){
     $('#qrmsg').className='msg';
     if(showQr){$('#qr').src=j.qr;$('#qrmsg').textContent='Scan this QR — it refreshes automatically';}
     else $('#qrmsg').textContent=HINT[j.status]||('Status: '+j.status);
+    if(j.note&&!j.error&&!showQr){$('#qrmsg').className='msg';$('#qrmsg').textContent=j.note;}
     if(j.error){$('#qrmsg').className='msg err';$('#qrmsg').textContent=(showQr?'':$('#qrmsg').textContent+' · ')+j.error;}
   }catch(e){
     if(e.message==='Link session expired'){

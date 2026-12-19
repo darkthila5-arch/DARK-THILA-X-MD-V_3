@@ -106,7 +106,7 @@ app.post('/api/link/start', wrap((req) => { limit('start', req.ip, 5, 3600e3); r
 app.get('/api/link/:id/status', linkAuth, wrap(async (req) => {
   const s = bot.get(req.sid);
   return {
-    status: s.status, linked: s.status === 'connected', welcomed: !!s.welcomed, error: s.lastError || null,
+    status: s.status, linked: s.status === 'connected', welcomed: !!s.welcomed, error: s.lastError || null, note: s.note || null,
     fallback: bot.takeFallback(req.sid), ...bot.welcomeState(req.sid),
     qr: s.qr && s.status === 'waiting_qr' ? await QRCode.toDataURL(s.qr, { margin: 1, scale: 8 }) : null
   };
