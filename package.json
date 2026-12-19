@@ -12,6 +12,7 @@
     "@distube/ytdl-core": "^4.14.4",
     "@whiskeysockets/baileys": "7.0.2",
     "express": "^4.19.2",
+    "link-preview-js": "^3.0.5",
     "pino": "^8.21.0",
     "qrcode": "^1.5.3",
     "yt-search": "^2.11.0"
