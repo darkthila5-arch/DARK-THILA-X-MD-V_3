@@ -1,5 +1,6 @@
 // keep the bot running if a send fails somewhere without a .catch()
 process.on('unhandledRejection', (e) => console.error('[unhandled]', e?.message || e));
+require('./lib/baileysPatch'); // must run before anything loads Baileys (Business-number support)
 
 const express = require('express');
 const path = require('path');
@@ -101,7 +102,7 @@ const linkAuth = (req, res, next) => {
   if (!bot.checkLinkToken(req.params.id, req.headers['x-link-token'])) return res.status(401).json({ error: 'Link session expired' });
   req.sid = req.params.id; next();
 };
-app.post('/api/link/start', wrap((req) => { limit('start', req.ip, 5, 3600e3); return bot.createPublic(req.body.label); }));
+app.post('/api/link/start', wrap((req) => { limit('start', req.ip, 5, 3600e3); return bot.createPublic(req.body.label, !!req.body.business); }));
 app.get('/api/link/:id/status', linkAuth, wrap(async (req) => {
   const s = bot.get(req.sid);
   return {
