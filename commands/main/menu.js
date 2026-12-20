@@ -9,6 +9,7 @@ const CAT = {
   Group:    ['✦', 'GROUP'],
   Download: ['◈', 'DOWNLOAD'],
   News:     ['✧', 'NEWS'],
+  Sticker:  ['✿', 'STICKER'],
   Status:   ['❂', 'STATUS'],
   Owner:    ['✪', 'OWNER']
 };
@@ -18,7 +19,7 @@ const LOCK = '✦';      // shown after owner-only commands
 // shown after the command name, e.g.  .song <name>   (a command's own `usage` field wins)
 const ARGS = {
   tt: '<link>', fb: '<link>', ig: '<link>', tw: '<link>', pin: '<link>', tts: '<search>', apk: '<app name>',
-  song: '<name>', video: '<name>',
+  song: '<name>', video: '<name>', yts: '<name>', sticker: '<pack | author>', take: '<pack | author>',
   add: '<number>', setname: '<text>', setdesc: '<text>', setbotname: '<text>', setfooter: '<text>'
 };
 
@@ -32,7 +33,7 @@ const bold = (t) => [...t].map((ch) => {
 }).join('');
 
 // order inside each box (commands not listed come after, alphabetically)
-const PREF = ['alive', 'ping', 'runtime', 'about', 'owner', 'status', 'tt', 'tts', 'fb', 'ig', 'tw', 'pin', 'song', 'video', 'apk',
+const PREF = ['alive', 'ping', 'runtime', 'about', 'owner', 'status', 'tt', 'tts', 'fb', 'ig', 'tw', 'pin', 'song', 'video', 'yts', 'apk',
   'news', 'hiru', 'derana', 'itn', 'newson'];
 const rank = (c) => { const i = PREF.indexOf(c.name); return i < 0 ? 999 : i; };
 
