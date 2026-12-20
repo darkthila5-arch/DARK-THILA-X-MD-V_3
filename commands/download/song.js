@@ -4,8 +4,7 @@ const path = require('path');
 const { ytResolve } = require('../../lib/helpers');
 const youtube = require('../../lib/youtube');
 const media = require('../../lib/media');
-const pending = require('../../lib/pending');
-const buttons = require('../../lib/buttons');
+const card = require('../../lib/choicecard');
 const { UserError, safeName } = media;
 
 // any audio -> WhatsApp voice note (ogg / opus). null when ffmpeg is not available.
@@ -26,26 +25,13 @@ module.exports = {
     const v = await youtube.details(await ytResolve(text));
     const title = safeName(v.title, 'song');
 
-    const caption = ['🎵 *Song Downloader*', '━━━━━━━━━━━━━━━━━━',
-      `🎶 *Title* : ${title}`, v.duration ? `⏱ *Duration* : ${v.duration}` : null, `🔗 *Link* : ${v.url}`, '━━━━━━━━━━━━━━━━━━',
-      '*Reply to this message with a number:*', '', '1️⃣  🎵 Audio (MP3)', '2️⃣  🎙️ Voice note', '3️⃣  📁 Document', '', `_${s.footer}_`]
-      .filter((x) => x !== null).join('\n');
+    const lines = ['🎵 *Song Downloader*', '━━━━━━━━━━━━━━━━━━',
+      `🎶 *Title* : ${title}`, v.duration ? `⏱ *Duration* : ${v.duration}` : null, `🔗 *Link* : ${v.url}`, '━━━━━━━━━━━━━━━━━━'].filter((x) => x !== null);
 
-    let menu;
-    try { menu = v.thumb ? await sock.sendMessage(jid, { image: { url: v.thumb }, caption }, { quoted: m }) : null; } catch (e) { console.warn('[song] card image failed:', e.message); }
-    if (!menu) menu = await sock.sendMessage(jid, { text: caption }, { quoted: m });
-
-    let tapMenu; // tappable buttons under the card (typing 1 / 2 / 3 still works)
-    if (s.buttons) {
-      try {
-        tapMenu = await buttons.sendList(sock, jid, { text: 'Choose a format', footer: s.footer, buttonText: 'Download', section: 'Format',
-          rows: [{ title: '🎵 Audio', rowId: '1' }, { title: '🎙️ Voice note', rowId: '2' }, { title: '📁 Document', rowId: '3' }] }, m);
-      } catch (e) { console.warn('[song] buttons failed:', e.message); }
-    }
-
-    pending.set(sock, jid, senderKey, {
-      menuId: menu.key.id,
-      buttonId: tapMenu?.key.id,
+    // buttons ON: one card (HD preview + details + buttons). buttons OFF: the same card, "reply with a number".
+    await card.show(sock, jid, m, s, senderKey, {
+      lines, thumb: await card.hdThumb(v.url, v.thumb),
+      options: [{ n: 1, title: '🎵 Audio (MP3)', short: 'Audio' }, { n: 2, title: '🎙️ Voice note', short: 'Voice note' }, { n: 3, title: '📁 Document', short: 'Document' }],
       run: async (n) => {
         await sock.sendMessage(jid, { text: '⏳ Downloading… please wait' });
         const w = media.workDir();

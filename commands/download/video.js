@@ -2,8 +2,7 @@
 const { ytResolve } = require('../../lib/helpers');
 const youtube = require('../../lib/youtube');
 const media = require('../../lib/media');
-const pending = require('../../lib/pending');
-const buttons = require('../../lib/buttons');
+const card = require('../../lib/choicecard');
 const { UserError, safeName } = media;
 
 module.exports = {
@@ -14,26 +13,13 @@ module.exports = {
     const v = await youtube.details(await ytResolve(text));
     const title = safeName(v.title, 'video');
 
-    const caption = ['🎬 *Video Downloader*', '━━━━━━━━━━━━━━━━━━',
-      `🎞️ *Title* : ${title}`, v.duration ? `⏱ *Duration* : ${v.duration}` : null, `🔗 *Link* : ${v.url}`, '━━━━━━━━━━━━━━━━━━',
-      '*Reply to this message with a number:*', '', '1️⃣  🎬 Video', '2️⃣  📁 Document', '', `_${s.footer}_`]
-      .filter((x) => x !== null).join('\n');
+    const lines = ['🎬 *Video Downloader*', '━━━━━━━━━━━━━━━━━━',
+      `🎞️ *Title* : ${title}`, v.duration ? `⏱ *Duration* : ${v.duration}` : null, `🔗 *Link* : ${v.url}`, '━━━━━━━━━━━━━━━━━━'].filter((x) => x !== null);
 
-    let menu;
-    try { menu = v.thumb ? await sock.sendMessage(jid, { image: { url: v.thumb }, caption }, { quoted: m }) : null; } catch (e) { console.warn('[video] card image failed:', e.message); }
-    if (!menu) menu = await sock.sendMessage(jid, { text: caption }, { quoted: m });
-
-    let tapMenu; // tappable buttons under the card (typing 1 / 2 still works)
-    if (s.buttons) {
-      try {
-        tapMenu = await buttons.sendList(sock, jid, { text: 'Choose a format', footer: s.footer, buttonText: 'Download', section: 'Format',
-          rows: [{ title: '🎬 Video', rowId: '1' }, { title: '📁 Document', rowId: '2' }] }, m);
-      } catch (e) { console.warn('[video] buttons failed:', e.message); }
-    }
-
-    pending.set(sock, jid, senderKey, {
-      menuId: menu.key.id,
-      buttonId: tapMenu?.key.id,
+    // buttons ON: one card (HD preview + details + buttons). buttons OFF: the same card, "reply with a number".
+    await card.show(sock, jid, m, s, senderKey, {
+      lines, thumb: await card.hdThumb(v.url, v.thumb),
+      options: [{ n: 1, title: '🎬 Video', short: 'Video' }, { n: 2, title: '📁 Document', short: 'Document' }],
       run: async (n) => {
         if (n !== 1 && n !== 2) return sock.sendMessage(jid, { text: 'Reply with 1 (video) or 2 (document).' }, { quoted: m });
         await sock.sendMessage(jid, { text: '⏳ Downloading… please wait' });
