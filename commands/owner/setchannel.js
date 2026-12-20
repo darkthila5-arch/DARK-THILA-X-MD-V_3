@@ -2,6 +2,7 @@
 // .setchannel retry          -> looks the channel up again right now and shows the exact error
 // .setchannel (reply to a post that was forwarded from your channel)   -> learns the channel id from it
 // .setchannel 120363xxxxxxxxxxxx@newsletter  Channel name              -> sets it by hand
+// .setchannel name <text>    -> sets / changes the channel NAME shown on top of every message (copy it from your channel)
 const channel = require('../../lib/channel');
 
 const findKey = (o, key, d = 0) => { // searches a message object for a key
@@ -20,6 +21,8 @@ module.exports = {
     const fwd = quoted ? findKey(quoted, 'forwardedNewsletterMessageInfo') : null;
 
     try {
+      const nm = arg.match(/^name\s+(.+)$/is);
+      if (nm) { channel.setName(nm[1]); return reply(`✅ Channel name set: ${nm[1].trim()}`); }
       if (typed) {
         channel.setManual({ jid: typed[1], name: typed[2] });
         return reply('✅ Channel saved. Every message now comes in channel-forward style.');
@@ -44,6 +47,7 @@ module.exports = {
       st.jid ? `Channel id: ${st.jid} (${st.source})` : '',
       st.name ? `Name: ${st.name}` : '',
       st.lastError ? `Last error: ${st.lastError}` : '',
+      st.jid && !st.name ? `Fix the name: ${prefix}setchannel name <your channel name>` : '',
       st.jid ? '' : `Fix 1: ${prefix}setchannel retry`,
       st.jid ? '' : `Fix 2: forward a post from your channel to this chat, reply to it with ${prefix}setchannel`
     ].filter(Boolean).join('\n'));
