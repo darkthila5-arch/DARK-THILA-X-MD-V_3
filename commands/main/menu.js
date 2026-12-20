@@ -126,8 +126,8 @@ module.exports = {
     body += `\n${s.footer}`;
 
     if (headSent) return sock.sendMessage(jid, { text: body.trim() }, { quoted: m });
-    // image captions are limited in length: short menu = one message, long menu = image card + the command list
-    if (head.length + body.length < 900) return sendCard(sock, jid, m, `${head}\n${body}`, 'menuImage');
+    // image captions are limited in length: a category (or a short menu) = ONE message with the image, the full menu = image card + the command list
+    if (head.length + body.length < (chosen ? 2000 : 900)) return sendCard(sock, jid, m, `${head}\n${body}`, 'menuImage');
     await sendCard(sock, jid, m, `${head}\n\n${s.footer}`, 'menuImage');
     await sock.sendMessage(jid, { text: body.trim() }, { quoted: m });
   }

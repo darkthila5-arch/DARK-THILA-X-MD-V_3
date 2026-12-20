@@ -48,7 +48,7 @@ module.exports = {
     const arg = text.trim();
     if (/^(remove|off|reset|clear|delete)$/i.test(arg)) {
       settings.set(sid, { botImage: '' });
-      return reply('✅ Bot image removed.');
+      return reply('✅ Bot image removed – the default DARK THILA X MD image is used now.');
     }
 
     let url;
