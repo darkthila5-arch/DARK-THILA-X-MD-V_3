@@ -140,7 +140,7 @@ app.get('/api/settings', sessionAuth, (req, res) => res.json(settingsOut(req.sid
 app.post('/api/settings', sessionAuth, async (req, res) => {
   const body = { ...(req.body || {}) };
   // an image LINK is downloaded once and kept on the server (links die / block hot-linking; a saved file always works)
-  for (const k of ['botImage', 'rejectImg']) {
+  for (const k of ['botImage', 'menuImage', 'aliveImage', 'rejectImg']) {
     const v = String(body[k] || '').trim();
     if (!/^https?:\/\//i.test(v)) continue;
     try { limit('url', req.ip, 30, 3600e3); body[k] = await imgsave.fromUrl(v); }

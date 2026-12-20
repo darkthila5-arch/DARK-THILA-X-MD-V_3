@@ -36,8 +36,31 @@
           <button type="button" class="btn ghost" onclick="$('#botImage').value='';prev()">🗑 Remove</button>
         </div>
         <input type="file" accept="image/*" onchange="up(this,'botImage')">
-        <div class="note">📱 Works on phones too — pick a photo from your gallery or paste a link. Photos are resized automatically. Press <b>Save</b> after. You can also use <b>.setimg</b> in WhatsApp (reply to a photo).</div>
+        <div class="note">📱 Works on phones too — pick a photo from your gallery or paste a link. Photos are resized automatically. Press <b>Save</b> after. You can also use <b>.setimg</b> in WhatsApp (reply to a photo). It is used for the menu and alive too, unless they have their own image below.</div>
         <label>Command prefix</label><input id="prefix" type="text" maxlength="3">
+      </section>
+
+      <section class="glass">
+        <h3 class="card-t">🖼️ Menu &amp; Alive images</h3>
+        <div class="note">Each one has its own image. If you leave one empty, the <b>Bot image</b> above is used. Press <b>Save</b> after changing.</div>
+        <label>Menu image (.menu)</label>
+        <input id="menuImage" type="text" placeholder="Empty = the bot image above" oninput="prev()">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin:-6px 0 12px">
+          <button type="button" class="btn ghost" onclick="useLink('menuImage')">⬇️ Use this link</button>
+          <button type="button" class="btn ghost" onclick="$('#menuImage').value='';prev()">🗑 Remove</button>
+        </div>
+        <input type="file" accept="image/*" onchange="up(this,'menuImage')">
+        <img id="pv_menuImage" class="hide" alt="" style="width:120px;height:120px;object-fit:cover;border-radius:12px;display:block;margin:10px 0">
+        <div class="note">In WhatsApp: <b>.setmenuimg</b> (reply to a photo)</div>
+        <label>Alive image (.alive)</label>
+        <input id="aliveImage" type="text" placeholder="Empty = the bot image above" oninput="prev()">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin:-6px 0 12px">
+          <button type="button" class="btn ghost" onclick="useLink('aliveImage')">⬇️ Use this link</button>
+          <button type="button" class="btn ghost" onclick="$('#aliveImage').value='';prev()">🗑 Remove</button>
+        </div>
+        <input type="file" accept="image/*" onchange="up(this,'aliveImage')">
+        <img id="pv_aliveImage" class="hide" alt="" style="width:120px;height:120px;object-fit:cover;border-radius:12px;display:block;margin:10px 0">
+        <div class="note">In WhatsApp: <b>.setaliveimg</b> (reply to a photo)</div>
       </section>
 
       <section class="glass">
@@ -62,7 +85,7 @@
 
       <section class="glass">
         <h3 class="card-t">👋 Alive message media</h3>
-        <div class="note">Sent after the .alive message: first the voice note, then the video note. Max 16MB each. Video is cropped to a circle (max 60s). Press Save after uploading.</div>
+        <div class="note">Sent after the .alive message: first the voice note, then the video note. Max 16MB each. Video is cropped to a circle (max 60s). Press Save after uploading. In WhatsApp: <b>.setalivevoice</b> (reply to a voice note) and <b>.setalivevideo</b> (reply to a video).</div>
         <label>Voice note (mp3, ogg, m4a, wav)</label>
         <input id="aliveAudio" type="text" readonly placeholder="not set">
         <input type="file" accept="audio/*" onchange="up(this,'aliveAudio')">
@@ -140,12 +163,18 @@ const Q='?s='+encodeURIComponent(SID);
 const KEY='spw:'+SID;                                   // this session's password (kept separate from the admin password)
 const sapi=(path,opt={})=>api(path,{...opt,headers:{'x-session-password':sessionStorage.getItem(KEY)||''}});
 $('#lsess').textContent=SID;
-const F=['botName','footer','botImage','prefix','mainOwner','ownerName','rejectMsg','rejectImg','antideleteDest','forwardTo','statusEmoji','menuStyle','sendMsg','aliveAudio','aliveVideo'];
+const F=['botName','footer','botImage','prefix','mainOwner','ownerName','rejectMsg','rejectImg','antideleteDest','forwardTo','statusEmoji','menuStyle','sendMsg','aliveAudio','aliveVideo','menuImage','aliveImage'];
 function prev(){
   $('#pName').textContent=$('#botName').value||'—';
   $('#pFooter').textContent=$('#footer').value||'—';
   avatarInto($('#pAvatar'),$('#botImage').value);
   player('#pvAudio',$('#aliveAudio').value);player('#pvVideo',$('#aliveVideo').value);
+  thumb('#pv_menuImage',$('#menuImage').value);thumb('#pv_aliveImage',$('#aliveImage').value);
+}
+function thumb(sel,src){
+  const el=$(sel);el.classList.toggle('hide',!src);
+  if(!src){el.removeAttribute('src');return;}
+  if(src!==(el.getAttribute('src')||''))el.src=src;
 }
 function player(sel,src){
   const el=$(sel);el.classList.toggle('hide',!src);

@@ -18,7 +18,7 @@ module.exports = {
       `*📦 Commands : ${commands.length}*\n\n` +
       `*Type ${prefix}menu to see all commands*\n\n` +
       `> *${s.footer}*`;
-    const img = settings.imageSource(s.botImage);
+    const img = settings.imageFor(s, 'aliveImage');
     // noStyle: the text is already formatted (auto-bold would break the "> " quote line)
     await sock.sendMessage(jid, { ...(img ? { ...img, caption } : { text: caption }), noStyle: true }, { quoted: m });
 

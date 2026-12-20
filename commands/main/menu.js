@@ -93,10 +93,10 @@ module.exports = {
         return { title: `${icon} ${bold(title)}`, short: `${icon} ${title}`, description: `${ARROW} ${v.length} commands`, rowId: `${prefix}menu ${k.toLowerCase()}` };
       });
       rows.push({ title: `❖ ${bold('ALL MENU')}`, short: '❖ ALL MENU', description: `${ARROW} ${commands.length} commands`, rowId: `${prefix}menu all` });
-      const image = settings.imageSource(s.botImage);
+      const image = settings.imageFor(s, 'menuImage');
       const card = (style) => async () => { const r = await buttons.sendMenuCard(sock, jid, { text: head + '\n\n' + `Select a category ${ARROW}`, footer: s.footer, rows, image, style }, m); console.log(`[menu] sent ${style} card`); return r; };
       const selectPrivate = async () => { // image card + classic list message (works on phone and WhatsApp Web)
-        await sendCard(sock, jid, m, `${head}\n\n${s.footer}`);
+        await sendCard(sock, jid, m, `${head}\n\n${s.footer}`, 'menuImage');
         headSent = true;
         return buttons.sendList(sock, jid, { text: `Select a category ${ARROW}`, footer: s.footer, buttonText: 'Open menu', rows }, m);
       };
@@ -127,8 +127,8 @@ module.exports = {
 
     if (headSent) return sock.sendMessage(jid, { text: body.trim() }, { quoted: m });
     // image captions are limited in length: short menu = one message, long menu = image card + the command list
-    if (head.length + body.length < 900) return sendCard(sock, jid, m, `${head}\n${body}`);
-    await sendCard(sock, jid, m, `${head}\n\n${s.footer}`);
+    if (head.length + body.length < 900) return sendCard(sock, jid, m, `${head}\n${body}`, 'menuImage');
+    await sendCard(sock, jid, m, `${head}\n\n${s.footer}`, 'menuImage');
     await sock.sendMessage(jid, { text: body.trim() }, { quoted: m });
   }
 };
