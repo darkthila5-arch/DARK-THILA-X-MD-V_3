@@ -155,8 +155,8 @@ footer{text-align:center;padding:6px 0 20px;font-size:12px}footer a{color:var(--
       <label for="label">Bot name <span style="color:var(--mut);font-weight:400">(optional)</span></label>
       <div class="field"><input id="label" type="text" maxlength="40" placeholder="My bot" onkeydown="if(event.key==='Enter'&&$('#agree').checked)start()"></div>
       <label style="display:flex;gap:9px;align-items:center;font-weight:500;margin:14px 0 4px;cursor:pointer"><input id="biz" type="checkbox" style="flex:none;width:18px;height:18px"><span>I use the <b>WhatsApp Business</b> app</span></label>
-      <div class="note">ඔබේ WhatsApp login session එක සහ settings මේ server එකේ save වේ. View-once save, status view සහ react මුලින්ම ON ය (settings වලින් off කළ හැක).</div>
-      <label style="display:flex;gap:9px;align-items:center"><input id="agree" type="checkbox" style="flex:none;width:18px;height:18px" onchange="$('#startbtn').disabled=!this.checked"> මට තේරුණා, එකඟයි</label>
+      <div class="note">⚠️ <b>Disclaimer:</b> This is not an official WhatsApp service. Using this bot may get your WhatsApp account banned or cause other problems. We are not responsible for any of these. Use it at your own risk.</div>
+      <label style="display:flex;gap:9px;align-items:center"><input id="agree" type="checkbox" style="flex:none;width:18px;height:18px" onchange="$('#startbtn').disabled=!this.checked"> I understand and agree</label>
       <div class="field" style="margin-bottom:8px"><input id="invite" type="text" placeholder="Invite code (දී ඇත්නම්)"></div>
       <button disabled id="startbtn" class="btn" onclick="start()">🔗 Link my WhatsApp</button>
       <p id="smsg" class="msg"></p>
