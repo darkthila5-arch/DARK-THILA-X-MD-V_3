@@ -11,7 +11,7 @@ button.on{background:#00a884}#pad{display:grid;grid-template-columns:repeat(3,76
 <script>
 const g=document.getElementById('c').getContext('2d'),sc=document.getElementById('sc');
 const DIR={u:[0,-1],d:[0,1],l:[-1,0],x:[1,0]};
-let game='s',over=false,score,snake,dir,next,food,y,vy,cx,speed,timer;
+let game=window.START||'s',over=false,score,snake,dir,next,food,y,vy,cx,speed,timer;
 const best=()=>{try{return +localStorage.getItem('best-'+game)||0}catch(e){return 0}};
 const rect=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
 function place(){do food=[Math.random()*18|0,Math.random()*18|0];while(snake.some(p=>p[0]===food[0]&&p[1]===food[1]))}
@@ -50,5 +50,6 @@ document.querySelectorAll('[data-k]').forEach(b=>b.onpointerdown=()=>press(b.dat
 document.getElementById('c').onpointerdown=()=>{if(game==='d')press('u')};
 addEventListener('keydown',e=>{const k={ArrowUp:'u',ArrowDown:'d',ArrowLeft:'l',ArrowRight:'x',' ':'u'}[e.key];if(k){e.preventDefault();press(k)}});
 for(const [id,n] of [['bs','s'],['bd','d']])document.getElementById(id).onclick=()=>{game=n;for(const i of ['bs','bd'])document.getElementById(i).className=i===id?'on':'';reset()};
+if(game==='d'){bs.className='';bd.className='on';}
 reset();
 </script></body></html>
