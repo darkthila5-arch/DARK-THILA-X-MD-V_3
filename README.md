@@ -19,7 +19,7 @@ Multi-session WhatsApp bot (Baileys) with a web panel: link numbers, manage sess
 
 | Variable | Required | Description |
 |---|---|---|
-| `ADMIN_PASSWORD` | ✅ yes | Admin password for `/sessions` (and any session's settings). **Change it** – default is `admin123`. |
+| `ADMIN_PASSWORD` | ✅ yes | Admin password for `/sessions` (and any session's settings). **Change it** – if unset, a random one is printed in the logs. |
 | `DATA_DIR` | ✅ on Railway | Where sessions + settings are stored. Use `/data` and mount a Volume there. |
 | `MAIN_OWNER` | optional | Main-owner number for the admin's own `main` session only (visitor sessions never get it). |
 | `PUBLIC_URL` | optional | Website URL used in the settings link (e.g. `https://mybot.up.railway.app`). Railway domain is detected automatically. |
@@ -34,6 +34,11 @@ Multi-session WhatsApp bot (Baileys) with a web panel: link numbers, manage sess
 | `ANTIDELETE_MAX_MB` / `ANTIDELETE_TTL_H` / `ANTIDELETE_MAX_MSGS` / `TIMEZONE` | optional | Anti-delete: biggest media file saved (default `25` MB), hours messages are remembered (default `6`), max remembered messages per session (default `2000`), time zone shown in details (default `Asia/Colombo`). |
 | `VIEWONCE_MAX_MB` / `VIEWONCE_TTL_H` / `VIEWONCE_MAX_MSGS` | optional | View-once saver: biggest file saved (default `25` MB), hours a view-once is kept (default `12`), max kept per session (default `200`). |
 | `PORT` | auto | Set by Railway. |
+
+---
+
+New: `INVITE_CODE` (only people with this code can link a number). `PUBLIC_URL` is required outside Railway.
+New commands: `.autoreply`, `.remind`, `.schedule`, `.badword`, `.antispam`.
 
 ---
 

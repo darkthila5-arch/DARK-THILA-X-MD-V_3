@@ -102,7 +102,9 @@ const linkAuth = (req, res, next) => {
   if (!bot.checkLinkToken(req.params.id, req.headers['x-link-token'])) return res.status(401).json({ error: 'Link session expired' });
   req.sid = req.params.id; next();
 };
-app.post('/api/link/start', wrap((req) => { limit('start', req.ip, 5, 3600e3); return bot.createPublic(req.body.label, !!req.body.business); }));
+app.post('/api/link/start', wrap((req) => { limit('start', req.ip, 5, 3600e3);
+  if (process.env.INVITE_CODE && !crypto.timingSafeEqual(sha(req.body.invite), sha(process.env.INVITE_CODE))) throw new Error('Wrong invite code');
+  return bot.createPublic(req.body.label, !!req.body.business); }));
 app.get('/api/link/:id/status', linkAuth, wrap(async (req) => {
   const s = bot.get(req.sid);
   return {
