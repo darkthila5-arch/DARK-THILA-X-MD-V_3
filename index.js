@@ -172,15 +172,13 @@ app.post('/api/upload-url', sessionAuth, wrap(async (req) => {
   return { url: await imgsave.fromUrl(req.body?.url) };
 }));
 
-app.post('/api/upload', sessionAuth, express.json({ limit: '23mb' }), (req, res) => {
-  // phones often send an empty or odd mime type (e.g. .opus voice notes), so the page tells us the kind
-  // and the real file type is checked from the file's own bytes below
-  const dataUrl = String(req.body?.dataUrl || '');
-  const head = /^data:([^,]{0,200});base64,/.exec(dataUrl);
-  const kind = ['image', 'audio', 'video'].includes(req.body?.kind) ? req.body.kind : head?.[1].split('/')[0];
-  if (!head || !['image', 'audio', 'video'].includes(kind)) return res.status(400).json({ error: 'Send an image, audio or video file' });
-  const buf = Buffer.from(dataUrl.slice(head[0].length), 'base64');
-  if (buf.length > 16 * 1024 * 1024) return res.status(400).json({ error: 'File is too big (max 16MB)' });
+// the file arrives as raw bytes; its real type is checked from those bytes below
+app.post('/api/upload', sessionAuth, express.raw({ type: () => true, limit: '50mb' }), (req, res) => {
+  const kind = String(req.query.kind || '');
+  if (!['image', 'audio', 'video'].includes(kind)) return res.status(400).json({ error: 'Send an image, audio or video file' });
+  const buf = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+  const maxMb = kind === 'video' ? 50 : 16;
+  if (buf.length > maxMb * 1024 * 1024) return res.status(400).json({ error: `File is too big (max ${maxMb}MB)` });
   let ext;
   if (kind === 'image') ext = imgsave.detect(buf); // real type from the file itself (phones send odd mime types)
   else if (buf.length >= 12) { const t = aliveMedia.detect(buf); if (t?.kinds.includes(kind)) ext = t.ext; }

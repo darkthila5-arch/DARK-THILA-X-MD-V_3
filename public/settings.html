@@ -86,7 +86,7 @@
 
       <section class="glass">
         <h3 class="card-t">👋 Alive message media</h3>
-        <div class="note">Sent after the .alive message: first the voice note, then the video note. Max 16MB each. Video is cropped to a circle (max 60s). Uploads are saved automatically. In WhatsApp: <b>.setalivevoice</b> (reply to a voice note) and <b>.setalivevideo</b> (reply to a video).</div>
+        <div class="note">Sent after the .alive message: first the voice note, then the video note. Max: voice 16MB, video 50MB. Video is cropped to a circle (max 60s). Uploads are saved automatically. In WhatsApp: <b>.setalivevoice</b> (reply to a voice note) and <b>.setalivevideo</b> (reply to a video).</div>
         <label>Voice note (mp3, ogg, m4a, wav)</label>
         <input id="aliveAudio" type="text" readonly placeholder="not set">
         <input type="file" accept="audio/*,.opus,.ogg,.m4a,.mp3,.wav" onchange="up(this,'aliveAudio')">
@@ -234,8 +234,9 @@ function shrink(file,max=1280){
     img.src=url;
   });
 }
-const MAX_UPLOAD=16*1024*1024;
-const readRaw=(f,onPct)=>new Promise((res,rej)=>{const r=new FileReader();r.onprogress=e=>e.lengthComputable&&onPct(e.loaded/e.total);r.onload=()=>res(r.result);r.onerror=()=>rej(new Error('Could not read the file'));r.readAsDataURL(f);});
+const MAX_MB={image:16,audio:16,video:50};
+// read the whole file first: phone pickers (Google Photos / Drive) can hand over a file that is not really on the phone
+const readBytes=(f,onPct)=>new Promise((res,rej)=>{const r=new FileReader();r.onprogress=e=>e.lengthComputable&&onPct(e.loaded/e.total);r.onload=()=>res(new Blob([r.result]));r.onerror=()=>rej(new Error('Could not read the file. Save it to the phone first, then pick it again'));r.readAsArrayBuffer(f);});
 // progress bar shown under the file picker
 function bar(inp){
   let el=inp.nextElementSibling;
@@ -244,14 +245,14 @@ function bar(inp){
   }
   return (pct,text,state='')=>{el.className='upbar '+state;el.querySelector('i').style.width=pct+'%';el.querySelector('small').textContent=text;};
 }
-// XMLHttpRequest, because fetch() cannot report upload progress
-const send=(body,onPct)=>new Promise((res,rej)=>{
-  const x=new XMLHttpRequest();x.open('POST','/api/upload'+Q);
-  x.setRequestHeader('Content-Type','application/json');x.setRequestHeader('x-session-password',sessionStorage.getItem(KEY)||'');
+// XMLHttpRequest, because fetch() cannot report upload progress. The file is sent as it is (no base64): less memory on phones
+const send=(kind,blob,onPct)=>new Promise((res,rej)=>{
+  const x=new XMLHttpRequest();x.open('POST','/api/upload'+Q+'&kind='+kind);
+  x.setRequestHeader('Content-Type','application/octet-stream');x.setRequestHeader('x-session-password',sessionStorage.getItem(KEY)||'');
   x.upload.onprogress=e=>e.lengthComputable&&onPct(e.loaded/e.total);
   x.onload=()=>{let j={};try{j=JSON.parse(x.responseText)}catch(e){}x.status===200&&j.url?res(j):rej(new Error(j.error||'Upload failed ('+x.status+')'));};
   x.onerror=()=>rej(new Error('Network error, try again'));
-  x.send(JSON.stringify(body));
+  x.send(blob);
 });
 async function up(inp,field){
   const f=inp.files[0];if(!f)return;
@@ -260,12 +261,12 @@ async function up(inp,field){
   const kind=field==='aliveAudio'?'audio':field==='aliveVideo'?'video':'image';
   inp.disabled=true;
   try{
-    if(kind!=='image'&&f.size>MAX_UPLOAD)throw new Error('File is too big: '+(f.size/1048576).toFixed(1)+'MB (max 16MB)');
+    if(kind!=='image'&&f.size>MAX_MB[kind]*1048576)throw new Error('File is too big: '+(f.size/1048576).toFixed(1)+'MB (max '+MAX_MB[kind]+'MB)');
     show(2,'Preparing…');
-    let dataUrl;
-    if(kind==='image'){try{dataUrl=await shrink(f);}catch(e){dataUrl=await readRaw(f,()=>{});}}   // can't decode? send the original
-    else dataUrl=await readRaw(f,p=>show(2+p*8,'Reading file…'));
-    const j=await send({kind,dataUrl},p=>show(10+p*85,p<1?'Uploading '+Math.round(p*100)+'%':'Processing…'));
+    let blob;
+    if(kind==='image'){try{const d=await shrink(f);blob=new Blob([Uint8Array.from(atob(d.split(',')[1]),c=>c.charCodeAt(0))]);}catch(e){}}
+    if(!blob)blob=await readBytes(f,p=>show(2+p*8,'Reading file…'));   // audio, video, or an image that cannot be decoded
+    const j=await send(kind,blob,p=>show(10+p*85,p<1?'Uploading '+Math.round(p*100)+'%':'Processing…'));
     $('#'+field).value=j.url;prev();
     show(97,'Saving…');
     await sapi('/api/settings'+Q,{method:'POST',body:JSON.stringify({[field]:j.url})});
