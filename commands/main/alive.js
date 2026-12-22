@@ -27,8 +27,11 @@ module.exports = {
         { title: '📜 Menu', short: '📜 Menu', rowId: `${prefix}menu` },
         { title: '⚡ Ping', short: '⚡ Ping', rowId: `${prefix}ping` }
       ];
-      try { await buttons.sendMenuCard(sock, jid, { text: caption, footer: s.footer, rows, image: img, style: 'quick' }, m); sent = true; }
-      catch (e) { console.warn('[alive] buttons failed:', e.message); }
+      // same "Menu style" as .menu (Settings page): 'select' = list button, otherwise separate buttons. The other one is the fallback.
+      for (const style of s.menuStyle === 'select' ? ['list', 'quick'] : ['quick', 'list']) {
+        try { await buttons.sendMenuCard(sock, jid, { text: caption, footer: s.footer, rows, image: img, style, buttonText: 'Open', section: 'Options' }, m); sent = true; break; }
+        catch (e) { console.warn(`[alive] ${style} buttons failed:`, e.message); }
+      }
     }
     // noStyle: the text is already formatted (auto-bold would break the "> " quote line)
     if (!sent) await sock.sendMessage(jid, { ...(img ? { ...img, caption } : { text: caption }), noStyle: true }, { quoted: m });
