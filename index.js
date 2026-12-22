@@ -82,10 +82,12 @@ app.get('/api/status', (req, res) => {
     status: online ? 'connected' : (all[0]?.status || 'starting'), uptime: process.uptime(), linked: online > 0,
     sessionCount: all.length, onlineCount: online,
     botName: s.botName, botImage: s.botImage, footer: s.footer, prefix: s.prefix,
-    ownerName: s.ownerName, commandCount: loader.list().length
+    ownerName: s.ownerName, commandCount: loader.list().length,
+    channelLink: process.env.CHANNEL_LINK || 'https://whatsapp.com/channel/0029VbCEHbvGZNClUjt8aZ46', groupLink: process.env.GROUP_LINK || ''
   });
 });
 
+const extras = require('./lib/extras');
 app.get('/api/commands', (req, res) =>
   res.json(loader.list().map((c) => ({ name: c.name, aliases: c.aliases || [], category: c.category, desc: c.desc, owner: !!c.owner })))
 );
@@ -106,8 +108,9 @@ const linkAuth = (req, res, next) => {
 const MAINT = path.join(settings.DATA_DIR, 'maintenance');
 app.get('/api/admin/server', auth, wrap(() => {
   let disk = null; try { const d = fs.statfsSync(settings.DATA_DIR); disk = d.bavail * d.bsize; } catch {}
-  return { ram: process.memoryUsage().rss, uptime: process.uptime(), disk, node: process.version, maintenance: fs.existsSync(MAINT) };
+  return { ram: process.memoryUsage().rss, uptime: process.uptime(), disk, node: process.version, maintenance: fs.existsSync(MAINT), usage: require('./lib/stats').all() };
 }));
+app.get('/api/admin/usage', auth, (req, res) => res.json(extras.usage()));
 app.post('/api/admin/maintenance', auth, wrap((req) => { req.body.on ? fs.writeFileSync(MAINT, '1') : fs.rmSync(MAINT, { force: true }); }));
 app.post('/api/link/start', wrap((req) => { if (fs.existsSync(MAINT)) throw new Error('Linking is paused for maintenance. Please try again later.'); limit('start', req.ip, 5, 3600e3);
   if (process.env.INVITE_CODE && !crypto.timingSafeEqual(sha(req.body.invite), sha(process.env.INVITE_CODE))) throw new Error('Wrong invite code');

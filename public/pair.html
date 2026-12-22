@@ -214,6 +214,8 @@ body,button,input,h1,h3,.btn{font-family:Poppins,'Noto Sans Sinhala',system-ui,s
       <div id="creds" class="note hide" style="margin:12px 0"></div>
       <p id="dmsg" class="msg" style="margin:0 0 10px">Sending your settings link and password…</p>
       <div class="note">Open <b>WhatsApp → your own chat (“You”)</b>. You will find:<br>1️⃣ your <b>settings page link</b><br>2️⃣ your <b>password</b> in its own message</div>
+      <a id="ch" class="btn ghost hide" target="_blank" rel="noopener">📢 Follow our channel</a>
+      <a id="gr" class="btn ghost hide" target="_blank" rel="noopener">👥 Join our group</a>
       <a id="set" class="btn" href="#">⚙️ Open my settings page</a>
       <p class="hint" style="margin-top:12px">Lost the password? Send <b style="color:#fff">.panel</b> from your bot number and a new one arrives.</p>
     </section>
@@ -236,6 +238,7 @@ function toast(msg,type='ok'){
 // rain drops
 $('#fx').innerHTML=Array.from({length:40},()=>`<b class="rd" style="left:${Math.random()*100}%;height:${18+Math.random()*26}px;opacity:${.25+Math.random()*.45};animation-duration:${.8+Math.random()*.9}s;animation-delay:${-Math.random()*2}s"></b>`).join('');
 fetch('/api/status').then(r=>r.json()).then(s=>{
+  for(const [i,u] of [['#ch',s.channelLink],['#gr',s.groupLink]])if(/^https:\/\//.test(u||'')){$(i).href=u;$(i).classList.remove('hide');}
   $('#state').textContent=s.linked?'online':'no bots online';
   if(s.botName){$('#brandTop').textContent=s.botName;$('#brandH').textContent=s.botName.toUpperCase();document.title=s.botName;}
 }).catch(()=>{});

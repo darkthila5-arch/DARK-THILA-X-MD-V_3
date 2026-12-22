@@ -12,7 +12,7 @@
   </section>
 
   <div id="panel" class="hide">
-    <div class="stats" style="margin:0 0 14px"><div class="stat"><small>RAM used</small><b id="ram">–</b></div><div class="stat"><small>Server uptime</small><b id="sup">–</b></div><div class="stat"><small>Free disk</small><b id="disk">–</b></div><div class="stat"><small>Node</small><b id="node">–</b></div></div>
+    <div class="stats" style="margin:0 0 14px"><div class="stat"><small>RAM used</small><b id="ram">–</b></div><div class="stat"><small>Server uptime</small><b id="sup">–</b></div><div class="stat"><small>Free disk</small><b id="disk">–</b></div><div class="stat"><small>Total commands used</small><b id="total">–</b></div><div class="stat"><small>Node</small><b id="node">–</b></div></div>
     <section class="glass row" style="margin-bottom:14px"><div><b>Maintenance mode</b><p>Pauses new public linking. Running bots stay online.</p></div>
       <label class="switch" style="margin:0"><input type="checkbox" id="maint" onchange="maintenance(this)"><i></i></label></section>
     <section class="glass">
@@ -23,6 +23,8 @@
       </div>
     </section>
 
+    <h2 class="sec">Command usage</h2>
+    <section class="glass"><b id="total">–</b><p id="top"></p></section>
     <h2 class="sec">Sessions</h2>
     <p id="sum" style="margin-bottom:10px"></p>
     <input id="q" type="text" placeholder="Search name or number" oninput="filter()">
@@ -39,13 +41,18 @@ mountHero('Sessions','Manage linked numbers');
 fetch('/api/status').then(r=>r.json()).then(s=>setBrand(s.botName));
 const ST={connected:['ok','Online'],waiting_qr:['wait','Waiting for link'],starting:['wait','Starting'],reconnecting:['wait','Reconnecting'],error:['wait','Error – retrying']};
 let timer;
+async function extras(){
+  const u=await api('/api/admin/usage');$('#total').textContent=u.total+' commands used';
+  $('#top').textContent=u.top.map(([n,c])=>`.${n}: ${c}`).join(', ');
+}
 let mode='all';
 function pick(b){mode=b.dataset.f;[...$('#chips').children].forEach(c=>c.classList.toggle('ghost',c!==b));filter();}
 function filter(){const q=$('#q').value.toLowerCase();[...$('#list').children].forEach(c=>{const d=c.dataset;
   const ok=mode==='all'||(mode==='online'&&d.on==='1')||(mode==='offline'&&d.on==='0')||(mode==='visitor'&&d.v==='1');
   c.classList.toggle('hide',!ok||!c.textContent.toLowerCase().includes(q));});}
 async function server(){const j=await api('/api/admin/server');$('#ram').textContent=Math.round(j.ram/1048576)+' MB';$('#sup').textContent=fmtUp(j.uptime);
-  $('#disk').textContent=j.disk==null?'–':(j.disk/1073741824).toFixed(1)+' GB';$('#node').textContent=j.node;$('#maint').checked=j.maintenance;}
+  $('#disk').textContent=j.disk==null?'–':(j.disk/1073741824).toFixed(1)+' GB';$('#node').textContent=j.node;$('#total').textContent=Object.values(j.usage).reduce((a,b)=>a+b,0);
+  document.querySelectorAll('[data-use]').forEach(e=>e.textContent=j.usage[e.dataset.use]||0);$('#maint').checked=j.maintenance;}
 async function maintenance(el){try{await api('/api/admin/maintenance',{method:'POST',body:JSON.stringify({on:el.checked})});toast(el.checked?'Maintenance on':'Maintenance off');}
   catch(e){el.checked=!el.checked;toast(e.message,'err');}}
 // modal: resolves null on cancel, otherwise the input value (or true)
@@ -60,7 +67,7 @@ function card(x){
     <div class="row" style="margin-bottom:12px;align-items:flex-start">
       <div>
         <b style="font-size:16px">${esc(x.label)}</b>${x.isMain?' <span class="lock">★ main</span>':''}${x.public?' <span class="lock">👤 visitor</span>':''}
-        <p style="margin-top:2px">${x.number?'+'+esc(x.number):'not linked'} · <code style="color:var(--p2)">${esc(x.id)}</code> · created ${ago(x.createdAt)}</p>
+        <p style="margin-top:2px">${x.number?'+'+esc(x.number):'not linked'} · <code style="color:var(--p2)">${esc(x.id)}</code> · created ${ago(x.createdAt)} · commands: <span data-use="${x.id}">–</span></p>
       </div>
       <div class="pill ${cls}"><b></b><span>${esc(txt)}</span></div>
     </div>
@@ -82,7 +89,7 @@ async function load(manual){
   const pw=$('#pw').value;
   if(manual&&pw)sessionStorage.setItem('pw',pw);
   try{
-    const j=await api('/api/sessions');server().catch(()=>{});
+    const j=await api('/api/sessions');server().catch(()=>{});extras().catch(()=>{});
     $('#login').classList.add('hide');$('#panel').classList.remove('hide');
     $('#cap').textContent=j.sessions.length+' / '+j.max;
     const open=[...document.querySelectorAll('details[open]')].map(d=>d.dataset.id);
