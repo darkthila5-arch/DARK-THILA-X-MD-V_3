@@ -1,75 +1,40 @@
-// .love -> one message that is edited step by step into ASCII art:  I -> heart -> U
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const running = new Set(); // one animation per chat
+// .love -> I, heart, U drawn with braille dots
+const { play, reveal } = require('../../lib/asciiAnim');
 
-const I = [
-  '  ###########',
-  '      ###',
-  '      ###',
-  '      ###',
-  '      ###',
-  '      ###',
-  '  ###########'
-];
-const HEART = [
-  '   ***     ***',
-  ' *******  ******',
-  '*****************',
-  ' ***************',
-  '   ***********',
-  '     *******',
-  '       ***',
-  '        *'
-];
-const U = [
-  '  ###     ###',
-  '  ###     ###',
-  '  ###     ###',
-  '  ###     ###',
-  '  ###     ###',
-  '   ###   ###',
-  '     #####'
-];
-const LOVE = [ // heart with the words inside
-  '   ,d88b.d88b,',
-  '   88888888888',
-  "   `Y8888888Y'",
-  "     `Y888Y'",
-  "       `Y'",
-  '',
-  '  I  LOVE  YOU'
-];
+// turns a picture made of "#" into braille dots (each character = 2 x 4 dots)
+function dots(rows) {
+  const bits = [[1, 8], [2, 16], [4, 32], [64, 128]];
+  const width = Math.max(...rows.map((r) => r.length));
+  const out = [];
+  for (let y = 0; y < rows.length; y += 4) {
+    let line = '';
+    for (let x = 0; x < width; x += 2) {
+      let c = 0;
+      for (let dy = 0; dy < 4; dy++) for (let dx = 0; dx < 2; dx++) if (rows[y + dy]?.[x + dx] === '#') c |= bits[dy][dx];
+      line += String.fromCharCode(0x2800 + c);
+    }
+    out.push(line);
+  }
+  return out.join('\n');
+}
 
-// monospace block, so the art keeps its shape
-const box = (lines, note) => '```\n' + lines.join('\n') + '\n```' + (note ? `\n${note}` : '');
-
-// each art appears in 3 steps (top to bottom)
-const steps = (art, note) => [0.34, 0.67, 1].map((p) => {
-  const n = Math.ceil(art.length * p);
-  return box([...art.slice(0, n), ...Array(art.length - n).fill('')], p === 1 ? note : '');
-});
+// shapes are drawn by maths, so they stay smooth
+const grid = (w, h, on) => Array.from({ length: h }, (_, y) => Array.from({ length: w }, (_, x) => (on(x, y) ? '#' : ' ')).join(''));
+const I = dots(grid(32, 32, (x, y) => x >= 4 && x < 28 && (y < 6 || y >= 26 || (x >= 12 && x < 20))));
+const HEART = dots(grid(36, 32, (px, py) => {
+  const x = (px - 17.5) / 15, y = (14 - py) / 14;
+  return (x * x + y * y - 1) ** 3 - x * x * y ** 3 <= 0;
+}));
+const U = dots(grid(32, 32, (x, y) => {
+  const d = Math.hypot(x - 15.5, y - 19);
+  return y < 19 ? (x >= 4 && x < 10) || (x >= 22 && x < 28) : d >= 6 && d <= 12;
+}));
 
 module.exports = {
   name: 'love',
-  desc: 'Animated ASCII love art',
-  async run({ sock, jid, m, s }) {
-    if (running.has(jid)) return;
-    running.add(jid);
-    try {
-      const frames = [
-        ...steps(I, '*I* ...'),
-        ...steps(HEART, '*I ❤️* ...'),
-        box(HEART.map((l) => l.replace(/\*/g, '@')), '*I ❤️* ...'), // heartbeat
-        box(HEART, '*I ❤️* ...'),
-        ...steps(U, '*I ❤️ U*'),
-        box(LOVE, `💖 *I LOVE YOU* 💖\n\n> ${s.footer}`)
-      ];
-      const plain = { noStyle: true, noChannel: true };
-      const sent = await sock.sendMessage(jid, { text: box(['', '    . . .', '']), ...plain }, { quoted: m });
-      for (const text of frames) {
-        await sleep(1200); // slower edits are safer against WhatsApp limits
-        await sock.sendMessage(jid, { text, edit: sent.key, ...plain });
-      }
-    } finally { running.delete(jid); }
-  }
+  desc: 'Animated dot-art love',
+  run: (ctx) => play(ctx, [
+    ...reveal(I, 3), ...reveal(HEART, 3), ...reveal(U, 3),
+    `${HEART}\n\n💖 *I LOVE YOU* 💖\n\n> ${ctx.s.footer}`
+  ])
 };

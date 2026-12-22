@@ -1,0 +1,1 @@
+module.exports = require('../../lib/asciiAnim').command('sparkle', 'Sparkle art', "｡ﾟﾟ･｡･ﾟﾟ｡\n         ﾟ。    　｡ﾟ\n             ﾟ･｡･ﾟ\n       ︵               ︵\n    (        ╲       /       /\n      ╲          ╲/       /\n           ╲          ╲  /\n          ╭ ͡   ╲           ╲\n     ╭ ͡   ╲        ╲       ﾉ\n╭ ͡   ╲        ╲         ╱\n ╲       ╲          ╱\n      ╲         ╱");
