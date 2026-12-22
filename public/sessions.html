@@ -21,6 +21,8 @@
     </section>
 
     <h2 class="sec">Sessions</h2>
+    <p id="sum" style="margin-bottom:10px"></p>
+    <input id="q" type="text" placeholder="Search name or number" oninput="filter()">
     <div id="list" class="stack"></div>
   </div>
 </main>
@@ -32,6 +34,12 @@ mountHero('Sessions','Manage linked numbers');
 fetch('/api/status').then(r=>r.json()).then(s=>setBrand(s.botName));
 const ST={connected:['ok','Online'],waiting_qr:['wait','Waiting for link'],starting:['wait','Starting'],reconnecting:['wait','Reconnecting'],error:['wait','Error – retrying']};
 let timer;
+function filter(){const q=$('#q').value.toLowerCase();[...$('#list').children].forEach(c=>c.classList.toggle('hide',!c.textContent.toLowerCase().includes(q)));}
+// modal: resolves null on cancel, otherwise the input value (or true)
+function ask(text,value){return new Promise(res=>{const d=document.createElement('dialog');
+  d.innerHTML=`<form method="dialog"><p></p>${value===undefined?'':'<input type="text">'}<button class="btn sm" value="ok">OK</button> <button class="btn ghost sm" value="no">Cancel</button></form>`;
+  d.querySelector('p').textContent=text;const i=d.querySelector('input');if(i)i.value=value;
+  d.onclose=()=>{res(d.returnValue==='ok'?(i?i.value:true):null);d.remove()};document.body.append(d);d.showModal();});}
 function ago(t){return new Date(t).toLocaleDateString();}
 function card(x){
   const [cls,txt]=ST[x.status]||['wait',x.status];
@@ -45,12 +53,14 @@ function card(x){
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       ${x.status!=='connected'?`<a class="btn sm" href="/link?s=${encodeURIComponent(x.id)}">🔗 Link</a>`:''}
+      <details class="more" data-id="${x.id}" style="flex-basis:100%"><summary>⋯ More</summary><div>
       <button class="btn ghost sm" onclick="act('${x.id}','restart')">🔄 Restart</button>
       <a class="btn ghost sm" href="/settings?s=${encodeURIComponent(x.id)}">⚙️ Settings</a>
       <button class="btn ghost sm" onclick="pass('${x.id}')">🔑 New password</button>
       <button class="btn ghost sm" onclick="ren('${x.id}','${esc(x.label).replace(/'/g,'')}')">✏️ Rename</button>
       <button class="btn ghost sm" onclick="act('${x.id}','unlink','Unlink WhatsApp from this session?')">⛓️‍💥 Unlink</button>
       ${x.isMain?'':`<button class="btn red sm" onclick="del('${x.id}')">🗑 Delete</button>`}
+      </div></details>
     </div>
   </section>`;
 }
@@ -61,7 +71,11 @@ async function load(manual){
     const j=await api('/api/sessions');
     $('#login').classList.add('hide');$('#panel').classList.remove('hide');
     $('#cap').textContent=j.sessions.length+' / '+j.max;
+    const open=[...document.querySelectorAll('details[open]')].map(d=>d.dataset.id);
     $('#list').innerHTML=j.sessions.map(card).join('');
+    const on=j.sessions.filter(x=>x.status==='connected').length;
+    $('#sum').textContent=`Total ${j.sessions.length}, online ${on}, offline ${j.sessions.length-on}`;filter();
+    open.forEach(i=>{const d=document.querySelector(`details[data-id="${i}"]`);if(d)d.open=true});
     if(!timer)timer=setInterval(()=>load(),5000);
   }catch(e){
     if(manual||sessionStorage.getItem('pw')){sessionStorage.removeItem('pw');$('#lmsg').textContent=e.message;}
@@ -74,22 +88,22 @@ async function add(){
   catch(e){toast(e.message,'err');}
 }
 async function act(id,a,q){
-  if(q&&!confirm(q))return;
+  if(q&&!await ask(q))return;
   try{await api(`/api/sessions/${id}/${a}`,{method:'POST'});toast('Done');load();}catch(e){toast(e.message,'err');}
 }
 async function pass(id){
-  if(!confirm('Generate a NEW settings password for this session? The old one stops working.'))return;
+  if(!await ask('Generate a NEW settings password for this session? The old one stops working.'))return;
   try{
     const j=await api(`/api/sessions/${id}/password`,{method:'POST'});
-    prompt(j.sent?'New password (also sent to the linked number\'s inbox):':'New password (session offline – not sent):',j.password);
+    await ask(j.sent?'New password (also sent to the linked number\'s inbox):':'New password (session offline – not sent):',j.password);
   }catch(e){toast(e.message,'err');}
 }
 async function ren(id,old){
-  const label=prompt('New label',old);if(!label)return;
+  const label=await ask('New label',old);if(!label)return;
   try{await api(`/api/sessions/${id}/rename`,{method:'POST',body:JSON.stringify({label})});load();}catch(e){toast(e.message,'err');}
 }
 async function del(id){
-  if(!confirm('Delete this session and its WhatsApp login? This cannot be undone.'))return;
+  if(!await ask('Delete this session and its WhatsApp login? This cannot be undone.'))return;
   try{await api('/api/sessions/'+id,{method:'DELETE'});toast('Deleted');load();}catch(e){toast(e.message,'err');}
 }
 if(sessionStorage.getItem('pw'))load();

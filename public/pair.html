@@ -131,12 +131,14 @@ footer{text-align:center;padding:6px 0 20px;font-size:12px}footer a{color:var(--
 #toasts{position:fixed;left:0;right:0;bottom:calc(20px + env(safe-area-inset-bottom));display:grid;gap:8px;justify-items:center;z-index:9;pointer-events:none}
 .toast{background:#1d1933;border:1px solid var(--line);padding:10px 18px;border-radius:99px;font-size:14px;animation:pop .3s both}.toast.err{border-color:#ff7a95}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+.fx,.sp,.btn::after,.orb::after{display:none!important}.bg i,.grad,.heroimg img,.heroimg .glow,.banner img,.card::before{animation:none!important}.grad{color:#fff;background:none;filter:none;text-shadow:none}.btn{background:#25d366;animation:none}.steps{display:flex;gap:6px;margin-bottom:14px}.steps span{flex:1;text-align:center;font-size:12px;padding:6px;border-bottom:3px solid var(--line);color:var(--mut)}.steps span.on{border-color:#25d366;color:#fff}
 </style></head><body>
 <div class="bg"><i></i><i></i><i></i></div><div class="fx" id="fx"></div>
 
 <main class="wrap">
-  <div class="chip"><span><em></em><b id="brandTop" style="font-weight:600">MD BOT</b> · online</span></div>
+  <div class="chip"><span><em></em><b id="brandTop" style="font-weight:600">MD BOT</b> <span id="state" style="all:unset">checking…</span></span></div>
 
+  <div class="steps"><span>1. Start</span><span>2. Scan</span><span>3. Done</span></div>
   <div class="card">
     <div class="heroimg"><img src="/hero.webp" alt=""><i class="glow"></i></div>
     <div class="ttl">
@@ -147,9 +149,11 @@ footer{text-align:center;padding:6px 0 20px;font-size:12px}footer a{color:var(--
     <section id="v-start" class="view">
       <p style="color:#d9d5ef">After linking, the bot sends a <b>settings link + password</b> to your WhatsApp inbox — only you can change your bot.</p>
       <label for="label">Bot name <span style="color:var(--mut);font-weight:400">(optional)</span></label>
-      <div class="field"><input id="label" type="text" maxlength="40" placeholder="My bot" onkeydown="if(event.key==='Enter')start()"></div>
+      <div class="field"><input id="label" type="text" maxlength="40" placeholder="My bot" onkeydown="if(event.key==='Enter'&&$('#agree').checked)start()"></div>
       <label style="display:flex;gap:9px;align-items:center;font-weight:500;margin:14px 0 4px;cursor:pointer"><input id="biz" type="checkbox" style="width:18px;height:18px"> I use the <b>WhatsApp Business</b> app</label>
-      <button id="startbtn" class="btn" onclick="start()">🔗 Link my WhatsApp</button>
+      <div class="note">ඔබේ WhatsApp login session එක සහ settings මේ server එකේ save වේ. View-once save, status view සහ react මුලින්ම ON ය (settings වලින් off කළ හැක).</div>
+      <label style="display:flex;gap:9px;align-items:center"><input id="agree" type="checkbox" style="flex:none;width:18px;height:18px" onchange="$('#startbtn').disabled=!this.checked"> මට තේරුණා, එකඟයි</label>
+      <button disabled id="startbtn" class="btn" onclick="start()">🔗 Link my WhatsApp</button>
       <p id="smsg" class="msg"></p>
       <div class="how"><h3>How it works</h3><ol>
         <li>Press <b>Link my WhatsApp</b>.</li>
@@ -217,6 +221,7 @@ function toast(msg,type='ok'){
 // rain drops
 $('#fx').innerHTML=Array.from({length:40},()=>`<b class="rd" style="left:${Math.random()*100}%;height:${18+Math.random()*26}px;opacity:${.25+Math.random()*.45};animation-duration:${.8+Math.random()*.9}s;animation-delay:${-Math.random()*2}s"></b>`).join('');
 fetch('/api/status').then(r=>r.json()).then(s=>{
+  $('#state').textContent=s.linked?'online':'no bots online';
   if(s.botName){$('#brandTop').textContent=s.botName;$('#brandH').textContent=s.botName.toUpperCase();document.title=s.botName;}
 }).catch(()=>{});
 
@@ -227,6 +232,7 @@ const LP=()=>'/api/link/'+encodeURIComponent((L()||{}).id||'');
 let CODE='',timer=null,shown='';
 
 function view(v){
+  document.querySelectorAll('.steps span').forEach((e,i)=>e.classList.toggle('on',i===['start','link','done'].indexOf(v)));
   ['start','link','done'].forEach(x=>$('#v-'+x).classList.toggle('hide',x!==v));
   if(shown!==v){shown=v;const e=$('#v-'+v);e.style.animation='none';void e.offsetWidth;e.style.animation='';
     if(v==='done')$('#conf').innerHTML=Array.from({length:18},(_,i)=>{const a=i/18*6.28,d=70+Math.random()*60;return `<i style="--x:${Math.cos(a)*d}px;--y:${Math.sin(a)*d-20}px;background:${['#ffffff','#cfd3e6','#8f95ad','#3dff9a'][i%4]}"></i>`}).join('');}
@@ -245,7 +251,7 @@ async function start(){
     localStorage.setItem(K,JSON.stringify(j));$('#smsg').textContent='';
     view('link');run();
   }catch(e){$('#smsg').className='msg err';$('#smsg').textContent=e.message;}
-  b.disabled=false;
+  b.disabled=!$('#agree').checked;
 }
 function startOver(){stop();localStorage.removeItem(K);$('#smsg').textContent='';view('start');}
 

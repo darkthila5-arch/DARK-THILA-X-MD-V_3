@@ -9,6 +9,7 @@
     <p style="margin-bottom:18px">Enter your <b style="color:#fff">settings password</b> (shown on the link page right after linking, or sent to your WhatsApp inbox). Lost it? Send <b style="color:#fff">.panel</b> from your bot number.</p>
     <input id="pw" type="password" placeholder="Settings password" onkeydown="if(event.key==='Enter')load()">
     <button class="btn" style="width:100%" onclick="load()">Login</button>
+    <button type="button" class="btn ghost sm" style="margin-top:10px" onclick="const i=$('#pw');i.type=i.type==='password'?'text':'password';this.textContent=i.type==='password'?'Show password':'Hide password'">Show password</button>
     <p id="lmsg" class="msg err"></p>
   </section>
 
@@ -147,14 +148,25 @@
         <select id="antideleteDest"><option value="inbox">📥 My inbox (bot number's own chat)</option><option value="chat">💬 The same chat</option></select>
       </section>
 
-      <div style="display:flex;gap:10px;flex-wrap:wrap">
-        <button class="btn" onclick="save()">💾 Save settings</button>
+      <div class="savebar">
+        <button class="btn" onclick="save()">Save settings</button><span id="dirty" class="mut"></span>
       </div>
     </div>
   </div>
 </main>
 
 <script src="/app.js"></script>
+<script>
+(()=>{const st=document.querySelector('#panel .stack'),secs=[...st.querySelectorAll(':scope>section')],bar=document.createElement('div');bar.className='tabbar';
+const tabs={General:[0,2,3],Images:[1],Media:[4],Privacy:[6,9],Automation:[5,7,8]};
+const show=n=>{secs.forEach((s,i)=>s.classList.toggle('hide',!tabs[n].includes(i)));[...bar.children].forEach(b=>b.classList.toggle('ghost',b.textContent!==n))};
+for(const n in tabs){const b=document.createElement('button');b.type='button';b.className='btn sm';b.textContent=n;b.onclick=()=>show(n);bar.append(b)}
+st.prepend(bar);show('General');
+let d=false;const set=v=>{d=v;document.querySelector('#dirty').textContent=v?'Unsaved changes':''};window.clean=()=>set(false);
+st.addEventListener('input',()=>set(true));st.addEventListener('change',()=>set(true));
+st.addEventListener('click',e=>{if(/Remove/.test(e.target.textContent)&&e.target.tagName==='BUTTON')set(true)});
+addEventListener('beforeunload',e=>{if(d)e.preventDefault()})})();
+</script>
 <script>
 mountNav('settings',false);
 mountHero('Settings','Make the bot yours');   // owners only see their own settings page
@@ -196,7 +208,7 @@ async function load(){
 }
 async function save(){
   const b={};F.forEach(k=>b[k]=$('#'+k).value);b.callReject=$('#callReject').checked;b.buttons=$('#buttons').checked;b.antidelete=$('#antidelete').checked;b.viewOnce=$('#viewOnce').checked;b.statusView=$('#statusView').checked;b.statusReact=$('#statusReact').checked;b.statusSend=$('#statusSend').checked;
-  try{fill(await sapi('/api/settings'+Q,{method:'POST',body:JSON.stringify(b)}));toast('✅ Settings saved');}
+  try{fill(await sapi('/api/settings'+Q,{method:'POST',body:JSON.stringify(b)}));toast('✅ Settings saved');window.clean();}
   catch(e){toast(e.message,'err');}
 }
 // photo -> resized JPEG (max 1280px). Phone photos are huge / HEIC / odd types; this makes them small and safe to upload

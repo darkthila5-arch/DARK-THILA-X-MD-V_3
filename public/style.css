@@ -199,3 +199,11 @@ img,svg,video{max-width:100%}
 /* header icon = banner image */
 img.logo{object-fit:cover;object-position:50% 25%;padding:2px;border-radius:50%;width:36px;height:36px}
 .nav:has(.links.hide) .brand span{display:inline}
+
+/* calm + green accent */
+.fx,.sp,.btn::after,.orb::after{display:none!important}.bg i,.grad,.heroimg img,.heroimg .glow,.banner img,.card::before{animation:none!important}.grad{color:#fff;background:none;filter:none;text-shadow:none}
+.btn:not(.ghost):not(.red){background:#25d366;border-color:#25d366;color:#06210f;text-shadow:none;box-shadow:none}
+.tabbar{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}.tabbar button{flex:none}
+.savebar{position:sticky;bottom:env(safe-area-inset-bottom,0px);display:flex;gap:12px;align-items:center;padding:12px;background:#101117;border:1px solid var(--line);border-radius:16px;z-index:8}
+dialog{margin:auto;background:#14161b;color:var(--txt);border:1px solid var(--line);border-radius:18px;padding:22px;width:min(380px,92vw)}dialog::backdrop{background:rgba(0,0,0,.7)}dialog p{margin-bottom:14px}
+details.more summary{cursor:pointer}details.more[open]>div{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
