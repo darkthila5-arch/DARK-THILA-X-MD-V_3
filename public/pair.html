@@ -133,6 +133,9 @@ footer{text-align:center;padding:6px 0 20px;font-size:12px}footer a{color:var(--
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important}}
 .fx,.sp,.btn::after,.orb::after{display:none!important}.bg i,.grad,.heroimg img,.heroimg .glow,.banner img,.card::before{animation:none!important}.grad{color:#fff;background:none;filter:none;text-shadow:none}.btn{background:#25d366;animation:none}.steps{display:flex;gap:6px;margin-bottom:14px}.steps span{flex:1;text-align:center;font-size:12px;padding:6px;border-bottom:3px solid var(--line);color:var(--mut)}.steps span.on{border-color:#25d366;color:#fff}
 @media(min-width:900px){#v-start,#v-link{max-width:460px;margin:auto}}
+.bg i{opacity:.08!important}.chip span{letter-spacing:.04em;text-align:center}.sub{color:#e9ecf1}
+@media(max-width:700px){.heroimg{height:200px}.ttl{margin-top:-55px}.ttl h1{font-size:24px}}
+@media(max-height:520px) and (orientation:landscape){.heroimg{height:140px}}
 </style></head><body>
 <div class="bg"><i></i><i></i><i></i></div><div class="fx" id="fx"></div>
 
@@ -151,7 +154,7 @@ footer{text-align:center;padding:6px 0 20px;font-size:12px}footer a{color:var(--
       <p style="color:#d9d5ef">After linking, the bot sends a <b>settings link + password</b> to your WhatsApp inbox — only you can change your bot.</p>
       <label for="label">Bot name <span style="color:var(--mut);font-weight:400">(optional)</span></label>
       <div class="field"><input id="label" type="text" maxlength="40" placeholder="My bot" onkeydown="if(event.key==='Enter'&&$('#agree').checked)start()"></div>
-      <label style="display:flex;gap:9px;align-items:center;font-weight:500;margin:14px 0 4px;cursor:pointer"><input id="biz" type="checkbox" style="width:18px;height:18px"> I use the <b>WhatsApp Business</b> app</label>
+      <label style="display:flex;gap:9px;align-items:center;font-weight:500;margin:14px 0 4px;cursor:pointer"><input id="biz" type="checkbox" style="flex:none;width:18px;height:18px"><span>I use the <b>WhatsApp Business</b> app</span></label>
       <div class="note">ඔබේ WhatsApp login session එක සහ settings මේ server එකේ save වේ. View-once save, status view සහ react මුලින්ම ON ය (settings වලින් off කළ හැක).</div>
       <label style="display:flex;gap:9px;align-items:center"><input id="agree" type="checkbox" style="flex:none;width:18px;height:18px" onchange="$('#startbtn').disabled=!this.checked"> මට තේරුණා, එකඟයි</label>
       <div class="field" style="margin-bottom:8px"><input id="invite" type="text" placeholder="Invite code (දී ඇත්නම්)"></div>
