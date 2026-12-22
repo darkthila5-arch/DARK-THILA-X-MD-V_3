@@ -21,11 +21,13 @@
       <label class="switch" style="margin:0"><input type="checkbox" id="maint" onchange="maintenance(this)"><i></i></label></section>
     <section class="glass" style="margin-bottom:14px">
       <h3 class="card-t">📢 Channel follow</h3>
-      <p style="margin-bottom:10px">People linking from the Pair page see a tick box. Only those who tick it follow this channel. Empty = off.</p>
+      <p style="margin-bottom:10px">Followed by your own sessions, and by visitors who agreed (Pair page tick box or <code>.channels follow</code>). Removing a channel does not unfollow it.</p>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
-        <input id="fl" type="url" placeholder="https://whatsapp.com/channel/..." style="flex:1;min-width:200px;margin:0">
-        <button class="btn" onclick="saveFollow()">Save</button>
+        <input id="fl" type="url" placeholder="https://whatsapp.com/channel/..." style="flex:1;min-width:200px;margin:0" onkeydown="if(event.key==='Enter')addChannel()">
+        <button class="btn" onclick="addChannel()">Add</button>
       </div>
+      <div id="chl" style="margin:10px 0"></div>
+      <button class="btn ghost sm" onclick="followNow()">▶️ Follow now (active sessions)</button>
     </section>
     <section class="glass">
       <h3 class="card-t">➕ New session <small id="cap" class="mut" style="margin-left:auto"></small></h3>
@@ -58,11 +60,21 @@ async function extras(){
   $('#top').textContent=u.top.map(([n,c])=>`.${n}: ${c}`).join(', ')||'No commands used yet';
 }
 let followLoaded=false;
+function showChannels(links){
+  $('#chl').innerHTML=links.map(l=>`<div style="display:flex;gap:8px;align-items:center;margin:6px 0"><a href="${esc(l)}" target="_blank" rel="noopener" style="flex:1;word-break:break-all">${esc(l)}</a><button class="btn red sm" data-l="${esc(l)}" onclick="removeChannel(this.dataset.l)">✖</button></div>`).join('')||'<p class="mut">No channels added.</p>';
+}
 async function loadFollow(){if(followLoaded)return;followLoaded=true;
-  try{$('#fl').value=(await api('/api/admin/follow')).link;}catch{followLoaded=false;}}
-async function saveFollow(){
-  try{const j=await api('/api/admin/follow',{method:'POST',body:JSON.stringify({link:$('#fl').value})});toast(j.link?'Saved':'Channel follow off');}
+  try{showChannels((await api('/api/admin/follow')).links);}catch{followLoaded=false;}}
+async function addChannel(){
+  try{showChannels((await api('/api/admin/follow',{method:'POST',body:JSON.stringify({link:$('#fl').value})})).links);$('#fl').value='';toast('Added');}
   catch(e){toast(e.message,'err');}
+}
+async function removeChannel(link){
+  if(!await ask('Remove this channel from the list?'))return;
+  try{showChannels((await api('/api/admin/follow',{method:'DELETE',body:JSON.stringify({link})})).links);}catch(e){toast(e.message,'err');}
+}
+async function followNow(){
+  try{const j=await api('/api/admin/follow/run',{method:'POST'});toast(`Following on ${j.sessions} session(s)…`);}catch(e){toast(e.message,'err');}
 }
 let mode='all';
 function pick(b){mode=b.dataset.f;[...$('#chips').children].forEach(c=>c.classList.toggle('ghost',c!==b));filter();}
