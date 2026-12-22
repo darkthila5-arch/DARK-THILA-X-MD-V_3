@@ -173,13 +173,17 @@ app.post('/api/upload-url', sessionAuth, wrap(async (req) => {
 }));
 
 app.post('/api/upload', sessionAuth, express.json({ limit: '23mb' }), (req, res) => {
-  const m = /^data:(image|audio|video)\/[\w.+-]+(?:;[^,;]+)*;base64,(.+)$/.exec(req.body?.dataUrl || '');
-  if (!m) return res.status(400).json({ error: 'Send an image, audio or video file' });
-  const buf = Buffer.from(m[2], 'base64');
+  // phones often send an empty or odd mime type (e.g. .opus voice notes), so the page tells us the kind
+  // and the real file type is checked from the file's own bytes below
+  const dataUrl = String(req.body?.dataUrl || '');
+  const head = /^data:([^,]{0,200});base64,/.exec(dataUrl);
+  const kind = ['image', 'audio', 'video'].includes(req.body?.kind) ? req.body.kind : head?.[1].split('/')[0];
+  if (!head || !['image', 'audio', 'video'].includes(kind)) return res.status(400).json({ error: 'Send an image, audio or video file' });
+  const buf = Buffer.from(dataUrl.slice(head[0].length), 'base64');
   if (buf.length > 16 * 1024 * 1024) return res.status(400).json({ error: 'File is too big (max 16MB)' });
   let ext;
-  if (m[1] === 'image') ext = imgsave.detect(buf); // real type from the file itself (phones send odd mime types)
-  else if (buf.length >= 12) { const t = aliveMedia.detect(buf); if (t?.kinds.includes(m[1])) ext = t.ext; }
+  if (kind === 'image') ext = imgsave.detect(buf); // real type from the file itself (phones send odd mime types)
+  else if (buf.length >= 12) { const t = aliveMedia.detect(buf); if (t?.kinds.includes(kind)) ext = t.ext; }
   if (!ext) return res.status(400).json({ error: 'This file type is not supported' });
   const file = `${Date.now()}-${crypto.randomBytes(4).toString('hex')}.${ext}`;
   fs.writeFileSync(path.join(settings.UPLOAD_DIR, file), buf);

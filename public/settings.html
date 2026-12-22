@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Settings</title><link rel="stylesheet" href="/style.css"></head><body>
+<title>Settings</title><link rel="stylesheet" href="/style.css"><style>.upbar{margin:-6px 0 14px}.uptrack{height:8px;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden}.uptrack i{display:block;height:100%;width:0;background:linear-gradient(90deg,#8f95ad,#fff);transition:width .25s}.upbar small{display:block;margin-top:5px;color:var(--mut)}.upbar.done i{background:#3dffa8}.upbar.fail i{background:#ff6b8a}.upbar.fail small{color:#ff6b8a}</style></head><body>
 <main class="wrap">
 
   <section id="login" class="glass center" style="max-width:420px;margin:40px auto">
@@ -86,10 +86,10 @@
 
       <section class="glass">
         <h3 class="card-t">👋 Alive message media</h3>
-        <div class="note">Sent after the .alive message: first the voice note, then the video note. Max 16MB each. Video is cropped to a circle (max 60s). Press Save after uploading. In WhatsApp: <b>.setalivevoice</b> (reply to a voice note) and <b>.setalivevideo</b> (reply to a video).</div>
+        <div class="note">Sent after the .alive message: first the voice note, then the video note. Max 16MB each. Video is cropped to a circle (max 60s). Uploads are saved automatically. In WhatsApp: <b>.setalivevoice</b> (reply to a voice note) and <b>.setalivevideo</b> (reply to a video).</div>
         <label>Voice note (mp3, ogg, m4a, wav)</label>
         <input id="aliveAudio" type="text" readonly placeholder="not set">
-        <input type="file" accept="audio/*" onchange="up(this,'aliveAudio')">
+        <input type="file" accept="audio/*,.opus,.ogg,.m4a,.mp3,.wav" onchange="up(this,'aliveAudio')">
         <audio id="pvAudio" class="hide" controls preload="metadata" style="width:100%;margin:8px 0"></audio>
         <button type="button" class="btn ghost" onclick="$('#aliveAudio').value='';prev()">🗑 Remove voice note</button>
         <label>Video note (mp4)</label>
@@ -234,19 +234,45 @@ function shrink(file,max=1280){
     img.src=url;
   });
 }
-const readRaw=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(new Error('Could not read the file'));r.readAsDataURL(f);});
+const MAX_UPLOAD=16*1024*1024;
+const readRaw=(f,onPct)=>new Promise((res,rej)=>{const r=new FileReader();r.onprogress=e=>e.lengthComputable&&onPct(e.loaded/e.total);r.onload=()=>res(r.result);r.onerror=()=>rej(new Error('Could not read the file'));r.readAsDataURL(f);});
+// progress bar shown under the file picker
+function bar(inp){
+  let el=inp.nextElementSibling;
+  if(!el||!el.classList.contains('upbar')){
+    el=document.createElement('div');el.className='upbar';el.innerHTML='<div class="uptrack"><i></i></div><small></small>';inp.after(el);
+  }
+  return (pct,text,state='')=>{el.className='upbar '+state;el.querySelector('i').style.width=pct+'%';el.querySelector('small').textContent=text;};
+}
+// XMLHttpRequest, because fetch() cannot report upload progress
+const send=(body,onPct)=>new Promise((res,rej)=>{
+  const x=new XMLHttpRequest();x.open('POST','/api/upload'+Q);
+  x.setRequestHeader('Content-Type','application/json');x.setRequestHeader('x-session-password',sessionStorage.getItem(KEY)||'');
+  x.upload.onprogress=e=>e.lengthComputable&&onPct(e.loaded/e.total);
+  x.onload=()=>{let j={};try{j=JSON.parse(x.responseText)}catch(e){}x.status===200&&j.url?res(j):rej(new Error(j.error||'Upload failed ('+x.status+')'));};
+  x.onerror=()=>rej(new Error('Network error, try again'));
+  x.send(JSON.stringify(body));
+});
 async function up(inp,field){
   const f=inp.files[0];if(!f)return;
+  const wasDirty=!!$('#dirty').textContent;   // read before this change event marks the page as changed
+  const show=bar(inp);
+  const kind=field==='aliveAudio'?'audio':field==='aliveVideo'?'video':'image';
+  inp.disabled=true;
   try{
-    const isImg=/^image\//.test(f.type)||/\.(jpe?g|png|webp|heic|heif)$/i.test(f.name);
-    toast('Uploading…');
+    if(kind!=='image'&&f.size>MAX_UPLOAD)throw new Error('File is too big: '+(f.size/1048576).toFixed(1)+'MB (max 16MB)');
+    show(2,'Preparing…');
     let dataUrl;
-    if(isImg){try{dataUrl=await shrink(f);}catch(e){dataUrl=await readRaw(f);}}   // can't decode? send the original
-    else dataUrl=await readRaw(f);
-    const j=await sapi('/api/upload'+Q,{method:'POST',body:JSON.stringify({dataUrl})});
-    $('#'+field).value=j.url;prev();toast('✅ File uploaded — press Save');
-  }catch(e){toast(e.message,'err');}
-  inp.value='';   // lets you pick the same file again
+    if(kind==='image'){try{dataUrl=await shrink(f);}catch(e){dataUrl=await readRaw(f,()=>{});}}   // can't decode? send the original
+    else dataUrl=await readRaw(f,p=>show(2+p*8,'Reading file…'));
+    const j=await send({kind,dataUrl},p=>show(10+p*85,p<1?'Uploading '+Math.round(p*100)+'%':'Processing…'));
+    $('#'+field).value=j.url;prev();
+    show(97,'Saving…');
+    await sapi('/api/settings'+Q,{method:'POST',body:JSON.stringify({[field]:j.url})});
+    if(!wasDirty)window.clean();
+    show(100,'✅ Uploaded and saved','done');toast('✅ Uploaded and saved');
+  }catch(e){show(100,'❌ '+e.message,'fail');toast(e.message,'err');}
+  inp.disabled=false;inp.value='';   // lets you pick the same file again
 }
 async function useLink(field){
   const v=$('#'+field).value.trim();
