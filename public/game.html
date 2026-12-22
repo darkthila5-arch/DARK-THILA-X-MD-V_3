@@ -1,0 +1,54 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Mini Games</title><style>
+body{margin:0;background:#0b141a;color:#e9edef;font:16px system-ui,sans-serif;text-align:center;touch-action:manipulation;user-select:none}
+canvas{width:min(92vw,360px,55vh);aspect-ratio:1;background:#111b21;border:2px solid #2a3942;border-radius:14px;margin:8px auto;display:block}
+button{background:#202c33;color:#e9edef;border:0;border-radius:12px;padding:14px;font-size:20px;min-width:64px;margin:4px}
+button.on{background:#00a884}#pad{display:grid;grid-template-columns:repeat(3,76px);justify-content:center}
+</style></head><body>
+<div><button id="bs" class="on">🐍 Snake</button><button id="bd">🦖 Dino</button></div>
+<div id="sc"></div><canvas id="c" width="360" height="360"></canvas>
+<div id="pad"><i></i><button data-k="u">▲</button><i></i><button data-k="l">◀</button><button data-k="r">⟳</button><button data-k="x">▶</button><i></i><button data-k="d">▼</button><i></i></div>
+<script>
+const g=document.getElementById('c').getContext('2d'),sc=document.getElementById('sc');
+const DIR={u:[0,-1],d:[0,1],l:[-1,0],x:[1,0]};
+let game='s',over=false,score,snake,dir,next,food,y,vy,cx,speed,timer;
+const best=()=>{try{return +localStorage.getItem('best-'+game)||0}catch(e){return 0}};
+const rect=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
+function place(){do food=[Math.random()*18|0,Math.random()*18|0];while(snake.some(p=>p[0]===food[0]&&p[1]===food[1]))}
+function reset(){
+  clearInterval(timer);over=false;score=0;
+  snake=[[8,9],[7,9],[6,9]];dir=next=DIR.x;place();y=0;vy=0;cx=360;speed=6;
+  timer=setInterval(game==='s'?snakeStep:dinoStep,game==='s'?140:20);
+}
+function end(){over=true;clearInterval(timer);try{localStorage.setItem('best-'+game,Math.max(best(),score))}catch(e){}
+  g.fillStyle='#e9edef';g.font='22px system-ui';g.textAlign='center';g.fillText('Game over. Press ⟳',180,150);show();}
+const show=()=>sc.textContent=`Score ${score} | Best ${Math.max(best(),score)}`;
+function snakeStep(){
+  dir=next;const h=[snake[0][0]+dir[0],snake[0][1]+dir[1]];
+  const eat=h[0]===food[0]&&h[1]===food[1];
+  if(!eat)snake.pop();
+  if(h[0]<0||h[1]<0||h[0]>17||h[1]>17||snake.some(p=>p[0]===h[0]&&p[1]===h[1]))return end();
+  snake.unshift(h);if(eat){score++;place();}
+  rect(0,0,360,360,'#111b21');rect(food[0]*20+2,food[1]*20+2,16,16,'#ff6b8a');
+  snake.forEach((p,i)=>rect(p[0]*20+1,p[1]*20+1,18,18,i?'#00a884':'#3dffa8'));show();
+}
+function dinoStep(){
+  vy-=.6;y=Math.max(0,y+vy);if(!y)vy=0;
+  cx-=speed;if(cx<-20){cx=360+Math.random()*120;score++;speed+=.25;}
+  if(cx<70&&cx+18>44&&y<34)return end();
+  rect(0,0,360,360,'#111b21');rect(0,280,360,3,'#2a3942');
+  g.font='40px system-ui';g.textAlign='center';
+  g.save();g.translate(57,278-y);g.scale(-1,1);g.fillText('🦖',0,0);g.restore();
+  rect(cx,246,18,34,'#3dffa8');show();
+}
+function press(k){
+  if(k==='r'||over)return reset();
+  if(game==='d'){if(k==='u'&&!y)vy=11;return;}
+  const d=DIR[k];if(d[0]!==-dir[0]||d[1]!==-dir[1])next=d;
+}
+document.querySelectorAll('[data-k]').forEach(b=>b.onpointerdown=()=>press(b.dataset.k));
+document.getElementById('c').onpointerdown=()=>{if(game==='d')press('u')};
+addEventListener('keydown',e=>{const k={ArrowUp:'u',ArrowDown:'d',ArrowLeft:'l',ArrowRight:'x',' ':'u'}[e.key];if(k){e.preventDefault();press(k)}});
+for(const [id,n] of [['bs','s'],['bd','d']])document.getElementById(id).onclick=()=>{game=n;for(const i of ['bs','bd'])document.getElementById(i).className=i===id?'on':'';reset()};
+reset();
+</script></body></html>
