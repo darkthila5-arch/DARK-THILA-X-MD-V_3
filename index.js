@@ -12,6 +12,8 @@ const urls = require('./lib/url');
 const loader = require('./lib/loader');
 const aliveMedia = require('./lib/aliveMedia');
 const imgsave = require('./lib/imgsave');
+const serverInfo = require('./lib/serverinfo');
+const stats = require('./lib/stats');
 loader.load();
 const bot = require('./lib/bot');
 
@@ -106,10 +108,7 @@ const linkAuth = (req, res, next) => {
 };
 // maintenance mode: stops NEW public links, running bots are not affected
 const MAINT = path.join(settings.DATA_DIR, 'maintenance');
-app.get('/api/admin/server', auth, wrap(() => {
-  let disk = null; try { const d = fs.statfsSync(settings.DATA_DIR); disk = d.bavail * d.bsize; } catch {}
-  return { ram: process.memoryUsage().rss, uptime: process.uptime(), disk, node: process.version, maintenance: fs.existsSync(MAINT), usage: require('./lib/stats').all() };
-}));
+app.get('/api/admin/server', auth, wrap(() => ({ ...serverInfo(), maintenance: fs.existsSync(MAINT), usage: stats.all() })));
 app.get('/api/admin/usage', auth, (req, res) => res.json(extras.usage()));
 app.post('/api/admin/maintenance', auth, wrap((req) => { req.body.on ? fs.writeFileSync(MAINT, '1') : fs.rmSync(MAINT, { force: true }); }));
 app.post('/api/link/start', wrap((req) => { if (fs.existsSync(MAINT)) throw new Error('Linking is paused for maintenance. Please try again later.'); limit('start', req.ip, 5, 3600e3);

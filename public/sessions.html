@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sessions</title><link rel="stylesheet" href="/style.css"></head><body>
+<title>Sessions</title><link rel="stylesheet" href="/style.css"><style>.stat .sx{display:block;margin-top:4px;text-transform:none;letter-spacing:0}</style></head><body>
 <main class="wrap">
 
   <section id="login" class="glass center" style="max-width:420px;margin:40px auto">
@@ -12,7 +12,11 @@
   </section>
 
   <div id="panel" class="hide">
-    <div class="stats" style="margin:0 0 14px"><div class="stat"><small>RAM used</small><b id="ram">–</b></div><div class="stat"><small>Server uptime</small><b id="sup">–</b></div><div class="stat"><small>Free disk</small><b id="disk">–</b></div><div class="stat"><small>Total commands used</small><b id="total">–</b></div><div class="stat"><small>Node</small><b id="node">–</b></div></div>
+    <h2 class="sec" style="margin-top:0">Server</h2>
+    <p id="srverr" class="msg err"></p>
+    <div id="volwarn" class="note hide" style="margin-bottom:12px">⚠️ No Railway volume is mounted. Sessions and settings will be lost on the next redeploy. Add a volume at <code>/data</code> and set <code>DATA_DIR=/data</code>.</div>
+    <div class="stats" style="margin:0 0 8px"><div class="stat"><small>CPU (bot)</small><b id="cpu">–</b><small id="cpux" class="sx"></small></div><div class="stat"><small>Memory</small><b id="mem">–</b><small id="memx" class="sx"></small></div><div class="stat"><small>Disk used</small><b id="disk">–</b><small id="diskx" class="sx"></small></div><div class="stat"><small>Bot memory</small><b id="ram">–</b></div><div class="stat"><small>Bot uptime</small><b id="sup">–</b><small id="supx" class="sx"></small></div><div class="stat"><small>Sessions online</small><b id="onl">–</b></div><div class="stat"><small>Commands used</small><b id="total">–</b></div><div class="stat"><small>Node</small><b id="node">–</b><small id="nodex" class="sx"></small></div></div>
+    <p id="srvinfo" class="mut" style="font-size:12px;margin:0 0 14px"></p>
     <section class="glass row" style="margin-bottom:14px"><div><b>Maintenance mode</b><p>Pauses new public linking. Running bots stay online.</p></div>
       <label class="switch" style="margin:0"><input type="checkbox" id="maint" onchange="maintenance(this)"><i></i></label></section>
     <section class="glass">
@@ -24,7 +28,7 @@
     </section>
 
     <h2 class="sec">Command usage</h2>
-    <section class="glass"><b id="total">–</b><p id="top"></p></section>
+    <section class="glass"><p id="top">–</p></section>
     <h2 class="sec">Sessions</h2>
     <p id="sum" style="margin-bottom:10px"></p>
     <input id="q" type="text" placeholder="Search name or number" oninput="filter()">
@@ -42,16 +46,27 @@ fetch('/api/status').then(r=>r.json()).then(s=>setBrand(s.botName));
 const ST={connected:['ok','Online'],waiting_qr:['wait','Waiting for link'],starting:['wait','Starting'],reconnecting:['wait','Reconnecting'],error:['wait','Error – retrying']};
 let timer;
 async function extras(){
-  const u=await api('/api/admin/usage');$('#total').textContent=u.total+' commands used';
-  $('#top').textContent=u.top.map(([n,c])=>`.${n}: ${c}`).join(', ');
+  const u=await api('/api/admin/usage');
+  $('#top').textContent=u.top.map(([n,c])=>`.${n}: ${c}`).join(', ')||'No commands used yet';
 }
 let mode='all';
 function pick(b){mode=b.dataset.f;[...$('#chips').children].forEach(c=>c.classList.toggle('ghost',c!==b));filter();}
 function filter(){const q=$('#q').value.toLowerCase();[...$('#list').children].forEach(c=>{const d=c.dataset;
   const ok=mode==='all'||(mode==='online'&&d.on==='1')||(mode==='offline'&&d.on==='0')||(mode==='visitor'&&d.v==='1');
   c.classList.toggle('hide',!ok||!c.textContent.toLowerCase().includes(q));});}
-async function server(){const j=await api('/api/admin/server');$('#ram').textContent=Math.round(j.ram/1048576)+' MB';$('#sup').textContent=fmtUp(j.uptime);
-  $('#disk').textContent=j.disk==null?'–':(j.disk/1073741824).toFixed(1)+' GB';$('#node').textContent=j.node;$('#total').textContent=Object.values(j.usage).reduce((a,b)=>a+b,0);
+const size=b=>b>=1073741824?(b/1073741824).toFixed(1)+' GB':Math.round(b/1048576)+' MB';
+const pct=(a,b)=>b?Math.round(a/b*100)+'%':'–';
+async function server(){
+  const j=await api('/api/admin/server'),m=j.memory,d=j.disk,c=j.cpu;
+  $('#cpu').textContent=c.percent==null?'–':c.percent.toFixed(1)+'%';$('#cpux').textContent=+c.cores.toFixed(2)+' core(s)';
+  $('#mem').textContent=pct(m.used,m.total);$('#memx').textContent=`${size(m.used)} of ${size(m.total)}${m.container?' (container)':''}`;
+  $('#disk').textContent=d?pct(d.used,d.total):'–';$('#diskx').textContent=d?`${size(d.free)} free of ${size(d.total)}`:'';
+  $('#ram').textContent=size(j.ram);
+  $('#sup').textContent=fmtUp(j.uptime);$('#supx').textContent='server: '+fmtUp(j.systemUptime);
+  $('#node').textContent=j.node;$('#nodex').textContent=j.baileys?'Baileys '+j.baileys:'';
+  $('#total').textContent=Object.values(j.usage).reduce((a,b)=>a+b,0);
+  $('#srvinfo').textContent=[j.host,j.region,j.os,c.model,'updated '+new Date(j.time).toLocaleTimeString()].filter(Boolean).join(' · ');
+  $('#volwarn').classList.toggle('hide',!j.noVolume);$('#srverr').textContent='';
   document.querySelectorAll('[data-use]').forEach(e=>e.textContent=j.usage[e.dataset.use]||0);$('#maint').checked=j.maintenance;}
 async function maintenance(el){try{await api('/api/admin/maintenance',{method:'POST',body:JSON.stringify({on:el.checked})});toast(el.checked?'Maintenance on':'Maintenance off');}
   catch(e){el.checked=!el.checked;toast(e.message,'err');}}
@@ -89,7 +104,7 @@ async function load(manual){
   const pw=$('#pw').value;
   if(manual&&pw)sessionStorage.setItem('pw',pw);
   try{
-    const j=await api('/api/sessions');server().catch(()=>{});extras().catch(()=>{});
+    const j=await api('/api/sessions');
     $('#login').classList.add('hide');$('#panel').classList.remove('hide');
     $('#cap').textContent=j.sessions.length+' / '+j.max;
     const open=[...document.querySelectorAll('details[open]')].map(d=>d.dataset.id);
@@ -97,6 +112,8 @@ async function load(manual){
     const on=j.sessions.filter(x=>x.status==='connected').length;
     $('#sum').textContent=`Total ${j.sessions.length}, online ${on}, offline ${j.sessions.length-on}`;filter();
     open.forEach(i=>{const d=document.querySelector(`details[data-id="${i}"]`);if(d)d.open=true});
+    $('#onl').textContent=on+' / '+j.sessions.length;
+    server().catch(e=>{$('#srverr').textContent='Could not load server details: '+e.message;});extras().catch(()=>{});
     if(!timer)timer=setInterval(()=>load(),5000);
   }catch(e){
     if(manual||sessionStorage.getItem('pw')){sessionStorage.removeItem('pw');$('#lmsg').textContent=e.message;}
