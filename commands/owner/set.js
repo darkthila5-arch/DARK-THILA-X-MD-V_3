@@ -3,13 +3,13 @@ const settings = require('../../lib/settings');
 // Everything on the website's Settings page, as a command.   .set            → show all
 //                                                            .set <key> <value>
 const TEXT = { name: 'botName', footer: 'footer', prefix: 'prefix', owner: 'mainOwner', ownername: 'ownerName', rejectmsg: 'rejectMsg', forward: 'forwardTo', statusemoji: 'statusEmoji', sendmsg: 'sendMsg' };
-const BOOL = { buttons: 'buttons', button: 'buttons', callreject: 'callReject', viewonce: 'viewOnce', antidelete: 'antidelete', statusview: 'statusView', statusreact: 'statusReact', send: 'statusSend' };
+const BOOL = { alwaysonline: 'alwaysOnline', buttons: 'buttons', button: 'buttons', callreject: 'callReject', viewonce: 'viewOnce', antidelete: 'antidelete', statusview: 'statusView', statusreact: 'statusReact', send: 'statusSend' };
 
 module.exports = {
   name: 'set', aliases: ['settings', 'config'], owner: true,
   desc: 'Change any setting (same as the Settings website)',
   // order = same groups as the Settings page: identity · menu · calls · savers · status
-  usage: '.set | name <text> | footer <text> | prefix <x> | owner <number> | ownername <text> | buttons on|off | menustyle buttons|select | callreject on|off | rejectmsg <text> | viewonce on|off | antidelete on|off | dest inbox|chat | forward <number|off> | statusview on|off | statusreact on|off | statusemoji <emoji> | send on|off | sendmsg <text|off>',
+  usage: '.set | name <text> | footer <text> | prefix <x> | owner <number> | ownername <text> | buttons on|off | menustyle buttons|select | alwaysonline on|off | callreject on|off | rejectmsg <text> | viewonce on|off | antidelete on|off | dest inbox|chat | forward <number|off> | statusview on|off | statusreact on|off | statusemoji <emoji> | send on|off | sendmsg <text|off>',
   async run({ sock, args, reply, prefix }) {
     const id = sock.sessionId;
     const key = (args[0] || '').toLowerCase();
@@ -23,6 +23,7 @@ module.exports = {
       const rows = [
         ['name', c.botName], ['footer', c.footer], ['prefix', c.prefix], ['owner', c.mainOwner || '—'], ['ownername', c.ownerName],
         ['buttons', yn(c.buttons)], ['menustyle', c.menuStyle],
+        ['alwaysonline', yn(c.alwaysOnline)],
         ['callreject', yn(c.callReject)], ['rejectmsg', c.rejectMsg || '—'],
         ['viewonce', yn(c.viewOnce)], ['antidelete', yn(c.antidelete)], ['dest', c.antideleteDest],
         ['forward', c.forwardTo || '— (own inbox)'],
