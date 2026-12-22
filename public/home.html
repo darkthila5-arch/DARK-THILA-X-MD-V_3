@@ -1,0 +1,42 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Home</title><link rel="stylesheet" href="/style.css">
+<style>
+.top{text-align:center;padding:12px 0 6px}.top img{width:100%;max-width:520px;height:clamp(180px,38vw,300px);object-fit:cover;object-position:50% 25%;border-radius:24px}
+.top h1{font-size:clamp(26px,7vw,46px);margin:18px 0 6px;line-height:1.15}.top .btn{margin-top:18px;min-width:220px;font-size:17px}
+.stats b{font-size:26px}#q{margin:0 0 12px}.cats{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;align-items:start}
+.cats details{background:var(--glass2);border:1px solid var(--line);border-radius:16px;padding:14px 16px}.cats summary{cursor:pointer;font-weight:600;text-transform:capitalize}
+.cats p{margin-top:8px;overflow-wrap:anywhere}.cats code{color:#25d366;font-weight:600}
+</style></head><body><main class="wrap">
+<header class="top"><img src="/hero.webp" alt=""><h1 id="name">DARK THILA X MD</h1>
+<p>A multi-device WhatsApp bot for groups, downloads, stickers and reminders.</p><a class="btn" href="/pair">Pair your WhatsApp</a></header>
+<div class="stats"><div class="stat"><small>Active bots</small><b id="active">–</b></div><div class="stat"><small>Server ping</small><b id="ping">–</b></div>
+<div class="stat"><small>Commands</small><b id="count">–</b></div><div class="stat"><small>Uptime</small><b id="up">–</b></div></div>
+<h2 class="sec">About the bot</h2>
+<div class="feats">
+<div class="feat"><h3>👥 Group tools</h3><p>Welcome messages, warnings, anti-link and member management.</p></div>
+<div class="feat"><h3>⬇️ Downloads</h3><p>Songs, videos and TikTok, straight into your chat.</p></div>
+<div class="feat"><h3>🎨 Stickers</h3><p>Turn photos into stickers and back again.</p></div>
+<div class="feat"><h3>⚙️ Your own settings</h3><p>Each linked number gets a password-protected settings page.</p></div></div>
+<h2 class="sec">Bot commands</h2>
+<input id="q" type="text" placeholder="Search commands" oninput="draw()"><div id="cmds" class="cats"></div>
+<h2 class="sec">Developer note</h2>
+<div class="glass"><p>Thank you for trying this bot. It is built to make everyday WhatsApp tasks easier. Please use it responsibly, respect other people’s privacy and do not spam.</p>
+<p style="margin-top:8px">This is not an official WhatsApp service, so use it at your own risk.</p><p style="margin-top:10px;color:#fff">DARK THILA</p></div>
+</main><script src="/app.js"></script><script>
+mountNav('home');
+let all=[],open=new Set();
+function draw(){
+  const q=$('#q').value.toLowerCase(),g={};
+  all.filter(c=>(c.name+' '+(c.desc||'')).toLowerCase().includes(q)).forEach(c=>(g[c.category]||=[]).push(c));
+  $('#cmds').innerHTML=Object.entries(g).map(([k,l])=>`<details ${q?'open':''}><summary>${esc(k)} (${l.length})</summary>${l.map(c=>`<p><code>.${esc(c.name)}</code> ${esc(c.desc||'')}${c.owner?' 🔒':''}</p>`).join('')}</details>`).join('')||'<p>No commands match your search.</p>';
+}
+fetch('/api/commands').then(r=>r.json()).then(c=>{all=c;$('#count').textContent=c.length;draw()}).catch(()=>$('#cmds').textContent='Could not load commands. Refresh the page.');
+async function live(){
+  const t=performance.now();
+  try{const r=await fetch('/api/status',{cache:'no-store'});const s=await r.json();
+    $('#ping').textContent=Math.round(performance.now()-t)+' ms';$('#active').textContent=s.onlineCount;$('#up').textContent=fmtUp(s.uptime);
+    if(s.botName){$('#name').textContent=s.botName;$('#brandName').textContent=s.botName;document.title=s.botName}
+  }catch{$('#ping').textContent='offline';$('#active').textContent='–'}
+}
+live();setInterval(live,10000);
+</script></body></html>

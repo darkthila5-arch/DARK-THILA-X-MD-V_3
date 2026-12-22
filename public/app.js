@@ -25,7 +25,8 @@ function mountNav(active, showLinks = true) {
      <header class="nav">
        <a class="brand" href="/"><img class="logo" src="/hero.webp" alt=""><span id="brandName">DARK THILA X MD V_3</span></a>
        <nav class="links ${showLinks ? '' : 'hide'}">
-         <a href="/" class="${active === 'pair' ? 'on' : ''}">Pair</a>
+         <a href="/" class="${active === 'home' ? 'on' : ''}">Home</a>
+         <a href="/pair">Pair</a>
          ${active === 'sessions' ? '<a href="/sessions" class="on">Sessions</a>' : ''}
          <a href="/settings" class="${active === 'settings' ? 'on' : ''}">Settings</a>
        </nav>

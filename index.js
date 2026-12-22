@@ -32,8 +32,8 @@ const page = (file) => (req, res) => {
     `<meta name="twitter:card" content="summary_large_image">`;
   res.send(fs.readFileSync(path.join(__dirname, 'public', file), 'utf8').replace('</title>', () => '</title>' + tags));
 };
-// the Pair page is the home page
-app.get(['/', '/pair', '/pair.html'], page('pair.html'));
+app.get(['/', '/home'], page('home.html'));
+app.get(['/pair', '/pair.html'], page('pair.html'));
 app.get(['/settings', '/settings.html'], page('settings.html'));
 app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'] }));
 
