@@ -12,6 +12,7 @@
   </section>
 
   <div id="panel" class="hide">
+    <div class="tabbar" id="tabs" style="margin-bottom:14px"></div>
     <h2 class="sec" style="margin-top:0">Server</h2>
     <p id="srverr" class="msg err"></p>
     <div id="volwarn" class="note hide" style="margin-bottom:12px">⚠️ No Railway volume is mounted. Sessions and settings will be lost on the next redeploy. Add a volume at <code>/data</code> and set <code>DATA_DIR=/data</code>.</div>
@@ -41,7 +42,7 @@
     <section class="glass"><p id="top">–</p></section>
     <h2 class="sec">Sessions</h2>
     <p id="sum" style="margin-bottom:10px"></p>
-    <input id="q" type="text" placeholder="Search name or number" oninput="filter()">
+    <input id="q" type="text" placeholder="🔍 Search name or number" oninput="filter()">
     <div class="tabbar" id="chips"><button type="button" class="btn sm" data-f="all" onclick="pick(this)">All</button><button type="button" class="btn sm ghost" data-f="online" onclick="pick(this)">Online</button><button type="button" class="btn sm ghost" data-f="offline" onclick="pick(this)">Offline</button><button type="button" class="btn sm ghost" data-f="visitor" onclick="pick(this)">Visitors</button></div>
     <div id="list" class="cards"></div>
     <button class="btn ghost sm" style="margin-top:16px" onclick="sessionStorage.removeItem('pw');location.reload()">Log out</button>
@@ -109,7 +110,7 @@ function card(x){
     <div class="row" style="margin-bottom:12px;align-items:flex-start">
       <div>
         <b style="font-size:16px">${esc(x.label)}</b>${x.isMain?' <span class="lock">★ main</span>':''}${x.public?' <span class="lock">👤 visitor</span>':''}
-        <p style="margin-top:2px">${x.number?'+'+esc(x.number):'not linked'} · <code style="color:var(--p2)">${esc(x.id)}</code> · created ${ago(x.createdAt)} · commands: <span data-use="${x.id}">–</span></p>
+        <p style="margin-top:2px">${x.number?`+${esc(x.number)} <button class="btn ghost sm" onclick="copy('+${esc(x.number)}')">📋 Copy</button>`:'Not linked yet. Press Link to connect WhatsApp'}<br><code style="color:var(--p2)">${esc(x.id)}</code> · created ${ago(x.createdAt)} · commands: <span data-use="${x.id}">–</span></p>
       </div>
       <div class="pill ${cls}"><b></b><span>${esc(txt)}</span></div>
     </div>
@@ -127,6 +128,18 @@ function card(x){
     </div>
   </section>`;
 }
+function copy(t){navigator.clipboard.writeText(t).then(()=>toast('Copied'),()=>toast('Could not copy','err'));}
+// three tabs: the sessions come first, server details and channels are one tap away
+(()=>{const p=$('#panel'),g={Sessions:[],Server:[],Channels:[]};let cur='Server';
+  for(const el of [...p.children]){
+    if(el.id==='tabs'||el.matches('button'))continue;
+    if(el.matches('h2'))cur=el.textContent==='Sessions'?'Sessions':'Server';
+    let k=cur;const t=el.querySelector('.card-t')?.textContent||'';
+    if(t.includes('Channel'))k='Channels';if(t.includes('New session'))k='Sessions';
+    g[k].push(el);}
+  const show=n=>{for(const k in g)g[k].forEach(e=>e.style.display=k===n?'':'none');[...$('#tabs').children].forEach(b=>b.classList.toggle('ghost',b.textContent!==n));};
+  for(const n in g){const b=document.createElement('button');b.type='button';b.className='btn sm';b.textContent=n;b.onclick=()=>show(n);$('#tabs').append(b);}
+  show('Sessions');})();
 async function load(manual){
   const pw=$('#pw').value;
   if(manual&&pw)sessionStorage.setItem('pw',pw);
@@ -135,7 +148,7 @@ async function load(manual){
     $('#login').classList.add('hide');$('#panel').classList.remove('hide');
     $('#cap').textContent=j.sessions.length+' / '+j.max;
     const open=[...document.querySelectorAll('details[open]')].map(d=>d.dataset.id);
-    $('#list').innerHTML=j.sessions.map(card).join('');
+    $('#list').innerHTML=j.sessions.map(card).join('')||'<p class="mut">No sessions yet. Create one to start.</p>';
     const on=j.sessions.filter(x=>x.status==='connected').length;
     $('#sum').textContent=`Total ${j.sessions.length}, online ${on}, offline ${j.sessions.length-on}`;filter();
     open.forEach(i=>{const d=document.querySelector(`details[data-id="${i}"]`);if(d)d.open=true});

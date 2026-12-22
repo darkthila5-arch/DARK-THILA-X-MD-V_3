@@ -65,6 +65,16 @@
       </section>
 
       <section class="glass">
+        <h3 class="card-t">🤖 Bot behaviour</h3>
+        <label>Who can use commands</label>
+        <select id="botMode"><option value="public">🌍 Everyone (public)</option><option value="private">🔒 Only the owners (private)</option></select>
+        <label>While a message arrives, show</label>
+        <select id="autoPresence"><option value="off">Nothing</option><option value="composing">✍️ Typing…</option><option value="recording">🎙️ Recording…</option></select>
+        <div class="row"><div><b>Auto read</b><p>Mark incoming messages as read.</p></div>
+          <label class="switch" style="margin:0"><input type="checkbox" id="autoRead"><i></i></label></div>
+      </section>
+
+      <section class="glass">
         <h3 class="card-t">👑 Owner</h3>
         <div class="note">The <b>main owner</b> is a separate person from the session owner. Both can use 🔒 owner commands.</div>
         <label>Main owner number (country code, no +)</label>
@@ -165,7 +175,7 @@
 <script src="/app.js"></script>
 <script>
 (()=>{const st=document.querySelector('#panel .stack'),secs=[...st.querySelectorAll(':scope>section')],bar=document.createElement('div');bar.className='tabbar';
-const tabs={General:[0,2,3,10],Images:[1],Media:[4],Privacy:[6,9],Automation:[5,7,8]};
+const tabs={General:[0,2,3,4,11],Images:[1],Media:[5],Privacy:[7,10],Automation:[6,8,9]};
 const show=n=>{secs.forEach((s,i)=>s.classList.toggle('hide',!tabs[n].includes(i)));[...bar.children].forEach(b=>b.classList.toggle('ghost',b.textContent!==n))};
 for(const n in tabs){const b=document.createElement('button');b.type='button';b.className='btn sm';b.textContent=n;b.onclick=()=>show(n);bar.append(b)}
 st.prepend(bar);show('General');
@@ -182,7 +192,7 @@ const Q='?s='+encodeURIComponent(SID);
 const KEY='spw:'+SID;                                   // this session's password (kept separate from the admin password)
 const sapi=(path,opt={})=>api(path,{...opt,headers:{'x-session-password':sessionStorage.getItem(KEY)||''}});
 $('#lsess').textContent=SID;
-const F=['botName','footer','botImage','prefix','mainOwner','ownerName','rejectMsg','rejectImg','antideleteDest','forwardTo','statusEmoji','menuStyle','sendMsg','aliveAudio','aliveVideo','menuImage','aliveImage'];
+const F=['botName','footer','botImage','prefix','mainOwner','ownerName','rejectMsg','rejectImg','antideleteDest','forwardTo','statusEmoji','menuStyle','sendMsg','aliveAudio','aliveVideo','menuImage','aliveImage','botMode','autoPresence'];
 function prev(){
   $('#pName').textContent=$('#botName').value||'—';
   $('#pFooter').textContent=$('#footer').value||'—';
@@ -201,7 +211,7 @@ function player(sel,src){
   if(src)el.src=src;else{el.pause();el.removeAttribute('src');el.load();}
 }
 function fill(s){
-  F.forEach(k=>$('#'+k).value=s[k]||'');$('#callReject').checked=!!s.callReject;$('#alwaysOnline').checked=!!s.alwaysOnline;$('#buttons').checked=!!s.buttons;$('#antidelete').checked=!!s.antidelete;$('#viewOnce').checked=!!s.viewOnce;$('#statusView').checked=!!s.statusView;$('#statusReact').checked=!!s.statusReact;$('#statusSend').checked=!!s.statusSend;
+  F.forEach(k=>$('#'+k).value=s[k]||'');$('#callReject').checked=!!s.callReject;$('#alwaysOnline').checked=!!s.alwaysOnline;$('#buttons').checked=!!s.buttons;$('#antidelete').checked=!!s.antidelete;$('#viewOnce').checked=!!s.viewOnce;$('#statusView').checked=!!s.statusView;$('#statusReact').checked=!!s.statusReact;$('#statusSend').checked=!!s.statusSend;$('#autoRead').checked=!!s.autoRead;
   $('#sessNum').textContent=s.sessionOwner?'+'+s.sessionOwner:'not linked yet';prev();
 }
 async function load(){
@@ -214,7 +224,7 @@ async function load(){
   }catch(e){sessionStorage.removeItem(KEY);$('#lmsg').textContent=e.message;}
 }
 async function save(){
-  const b={};F.forEach(k=>b[k]=$('#'+k).value);b.callReject=$('#callReject').checked;b.alwaysOnline=$('#alwaysOnline').checked;b.buttons=$('#buttons').checked;b.antidelete=$('#antidelete').checked;b.viewOnce=$('#viewOnce').checked;b.statusView=$('#statusView').checked;b.statusReact=$('#statusReact').checked;b.statusSend=$('#statusSend').checked;
+  const b={};F.forEach(k=>b[k]=$('#'+k).value);b.callReject=$('#callReject').checked;b.alwaysOnline=$('#alwaysOnline').checked;b.buttons=$('#buttons').checked;b.antidelete=$('#antidelete').checked;b.viewOnce=$('#viewOnce').checked;b.statusView=$('#statusView').checked;b.statusReact=$('#statusReact').checked;b.statusSend=$('#statusSend').checked;b.autoRead=$('#autoRead').checked;
   try{fill(await sapi('/api/settings'+Q,{method:'POST',body:JSON.stringify(b)}));toast('✅ Settings saved');window.clean();}
   catch(e){toast(e.message,'err');}
 }
