@@ -17,7 +17,7 @@ module.exports = {
     const buf = await mediaset.download(sock, found);
     const out = found.type === 'sticker'
       ? sticker.withExif(buf, pack, author) // already a sticker: just put the new name on it
-      : await sticker.make(buf, { animated: found.type === 'video', pack, author });
+      : await sticker.make(buf, { animated: found.type === 'video' || /^(video\/|image\/gif)/.test(found.body?.mimetype || ''), pack, author });
     await sock.sendMessage(jid, { sticker: out }, { quoted: m });
   }
 };
