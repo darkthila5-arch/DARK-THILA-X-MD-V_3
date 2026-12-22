@@ -33,8 +33,17 @@ const U = dots(grid(32, 32, (x, y) => {
 module.exports = {
   name: 'love',
   desc: 'Animated dot-art love',
-  run: (ctx) => play(ctx, [
-    ...reveal(I, 3), ...reveal(HEART, 3), ...reveal(U, 3),
-    `${HEART}\n\n💖 *I LOVE YOU* 💖\n\n> ${ctx.s.footer}`
-  ])
+  run: (ctx) => {
+    // I, heart, U build up under each other (nothing disappears), 3 steps each
+    const done = [];
+    const frames = [];
+    for (const art of [I, HEART, U]) {
+      const part = art.replace(/(\n\u2800+)+$/, ''); // no empty rows at the bottom
+      for (const step of reveal(part, 3)) frames.push([...done, step].join('\n\n'));
+      done.push(part);
+    }
+    // at the end only the heart stays, with the words
+    frames.push(`${done[1]}\n\n💖 *I LOVE YOU* 💖\n\n> ${ctx.s.footer}`);
+    return play(ctx, frames);
+  }
 };
