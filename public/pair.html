@@ -167,6 +167,10 @@ body,button,input,h1,h3,.btn{font-family:Poppins,'Noto Sans Sinhala',system-ui,s
       </div>
       <div class="note">⚠️ <b>Disclaimer:</b> This is not an official WhatsApp service. Using this bot may get your WhatsApp account banned or cause other problems. We are not responsible for any of these. Use it at your own risk.</div>
       <label style="display:flex;gap:9px;align-items:center"><input id="agree" type="checkbox" style="flex:none;width:18px;height:18px" onchange="$('#startbtn').disabled=!this.checked"> I understand and agree</label>
+      <div id="fw" class="hide" style="margin-bottom:12px">
+        <label style="display:flex;gap:9px;align-items:center"><input id="follow" type="checkbox" style="flex:none;width:18px;height:18px"> Follow our WhatsApp channel with my number (optional)</label>
+        <a id="fwl" target="_blank" rel="noopener" style="font-size:12px">View the channel</a>
+      </div>
       <div class="field" style="margin-bottom:8px"><input id="invite" type="text" placeholder="Invite code (දී ඇත්නම්)"></div>
       <button disabled id="startbtn" class="btn" onclick="start()">🔗 Link my WhatsApp</button>
       <p id="smsg" class="msg"></p>
@@ -239,6 +243,7 @@ function toast(msg,type='ok'){
 $('#fx').innerHTML=Array.from({length:40},()=>`<b class="rd" style="left:${Math.random()*100}%;height:${18+Math.random()*26}px;opacity:${.25+Math.random()*.45};animation-duration:${.8+Math.random()*.9}s;animation-delay:${-Math.random()*2}s"></b>`).join('');
 fetch('/api/status').then(r=>r.json()).then(s=>{
   for(const [i,u] of [['#ch',s.channelLink],['#gr',s.groupLink]])if(/^https:\/\//.test(u||'')){$(i).href=u;$(i).classList.remove('hide');}
+  if(s.followChannel){$('#follow').value=$('#fwl').href=s.followChannel;$('#fw').classList.remove('hide');}
   $('#state').textContent=s.linked?'online':'no bots online';
   if(s.botName){$('#brandTop').textContent=s.botName;$('#brandH').textContent=s.botName.toUpperCase();document.title=s.botName;}
 }).catch(()=>{});
@@ -265,7 +270,7 @@ function run(){if(!timer)timer=setInterval(poll,3000);poll();}
 async function start(){
   const b=$('#startbtn');b.disabled=true;$('#smsg').className='msg';$('#smsg').textContent='Creating your session…';
   try{
-    const j=await api('/api/link/start',{method:'POST',body:JSON.stringify({label:$('#label').value,business:$('#biz').checked,invite:$('#invite').value.trim()})});
+    const j=await api('/api/link/start',{method:'POST',body:JSON.stringify({label:$('#label').value,business:$('#biz').checked,invite:$('#invite').value.trim(),follow:$('#follow').checked?$('#follow').value:''})});
     localStorage.setItem(K,JSON.stringify(j));$('#smsg').textContent='';
     view('link');run();
   }catch(e){$('#smsg').className='msg err';$('#smsg').textContent=e.message;}

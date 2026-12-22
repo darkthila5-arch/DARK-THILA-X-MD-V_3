@@ -14,6 +14,7 @@ const aliveMedia = require('./lib/aliveMedia');
 const imgsave = require('./lib/imgsave');
 const serverInfo = require('./lib/serverinfo');
 const stats = require('./lib/stats');
+const follow = require('./lib/follow');
 loader.load();
 const bot = require('./lib/bot');
 
@@ -84,7 +85,7 @@ app.get('/api/status', (req, res) => {
     status: online ? 'connected' : (all[0]?.status || 'starting'), uptime: process.uptime(), linked: online > 0,
     sessionCount: all.length, onlineCount: online,
     botName: s.botName, botImage: s.botImage, footer: s.footer, prefix: s.prefix,
-    ownerName: s.ownerName, commandCount: loader.list().length,
+    followChannel: follow.get(), ownerName: s.ownerName, commandCount: loader.list().length,
     channelLink: process.env.CHANNEL_LINK || 'https://whatsapp.com/channel/0029VbCEHbvGZNClUjt8aZ46', groupLink: process.env.GROUP_LINK || ''
   });
 });
@@ -109,11 +110,15 @@ const linkAuth = (req, res, next) => {
 // maintenance mode: stops NEW public links, running bots are not affected
 const MAINT = path.join(settings.DATA_DIR, 'maintenance');
 app.get('/api/admin/server', auth, wrap(() => ({ ...serverInfo(), maintenance: fs.existsSync(MAINT), usage: stats.all() })));
+app.get('/api/admin/follow', auth, (req, res) => res.json({ link: follow.get() }));
+app.post('/api/admin/follow', auth, wrap((req) => follow.set(req.body.link)));
 app.get('/api/admin/usage', auth, (req, res) => res.json(extras.usage()));
 app.post('/api/admin/maintenance', auth, wrap((req) => { req.body.on ? fs.writeFileSync(MAINT, '1') : fs.rmSync(MAINT, { force: true }); }));
 app.post('/api/link/start', wrap((req) => { if (fs.existsSync(MAINT)) throw new Error('Linking is paused for maintenance. Please try again later.'); limit('start', req.ip, 5, 3600e3);
   if (process.env.INVITE_CODE && !crypto.timingSafeEqual(sha(req.body.invite), sha(process.env.INVITE_CODE))) throw new Error('Wrong invite code');
-  return bot.createPublic(req.body.label, !!req.body.business); }));
+  // follow only the exact channel the visitor saw and ticked
+  const agreed = req.body.follow && req.body.follow === follow.get() ? follow.get() : '';
+  return bot.createPublic(req.body.label, !!req.body.business, agreed); }));
 app.get('/api/link/:id/status', linkAuth, wrap(async (req) => {
   const s = bot.get(req.sid);
   return {
