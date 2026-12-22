@@ -1,6 +1,7 @@
 const { fmtUptime } = require('../../lib/helpers');
 const settings = require('../../lib/settings');
 const aliveMedia = require('../../lib/aliveMedia');
+const buttons = require('../../lib/buttons');
 
 const TZ = process.env.TIMEZONE || 'Asia/Colombo';
 
@@ -16,11 +17,21 @@ module.exports = {
       `*⏱ Uptime   : ${fmtUptime(process.uptime())}*\n` +
       `*⚡ Prefix   : ${prefix}*\n` +
       `*📦 Commands : ${commands.length}*\n\n` +
-      `*Type ${prefix}menu to see all commands*\n\n` +
+      (s.buttons ? `*Tap a button below* 👇\n\n` : `*Type ${prefix}menu to see all commands*\n*Type ${prefix}ping to check the speed*\n\n`) +
       `> *${s.footer}*`;
     const img = settings.imageFor(s, 'aliveImage');
+    // buttons ON: image + text + Menu / Ping buttons. A tap arrives as the command itself.
+    let sent = false;
+    if (s.buttons) {
+      const rows = [
+        { title: '📜 Menu', short: '📜 Menu', rowId: `${prefix}menu` },
+        { title: '⚡ Ping', short: '⚡ Ping', rowId: `${prefix}ping` }
+      ];
+      try { await buttons.sendMenuCard(sock, jid, { text: caption, footer: s.footer, rows, image: img, style: 'quick' }, m); sent = true; }
+      catch (e) { console.warn('[alive] buttons failed:', e.message); }
+    }
     // noStyle: the text is already formatted (auto-bold would break the "> " quote line)
-    await sock.sendMessage(jid, { ...(img ? { ...img, caption } : { text: caption }), noStyle: true }, { quoted: m });
+    if (!sent) await sock.sendMessage(jid, { ...(img ? { ...img, caption } : { text: caption }), noStyle: true }, { quoted: m });
 
     // then the voice note, then the video note (optional, from the Settings page), both in the channel-forward style
     for (const [src, kind] of [[s.aliveAudio, 'audio'], [s.aliveVideo, 'video']]) {
