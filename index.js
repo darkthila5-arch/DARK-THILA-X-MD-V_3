@@ -102,7 +102,14 @@ const linkAuth = (req, res, next) => {
   if (!bot.checkLinkToken(req.params.id, req.headers['x-link-token'])) return res.status(401).json({ error: 'Link session expired' });
   req.sid = req.params.id; next();
 };
-app.post('/api/link/start', wrap((req) => { limit('start', req.ip, 5, 3600e3);
+// maintenance mode: stops NEW public links, running bots are not affected
+const MAINT = path.join(settings.DATA_DIR, 'maintenance');
+app.get('/api/admin/server', auth, wrap(() => {
+  let disk = null; try { const d = fs.statfsSync(settings.DATA_DIR); disk = d.bavail * d.bsize; } catch {}
+  return { ram: process.memoryUsage().rss, uptime: process.uptime(), disk, node: process.version, maintenance: fs.existsSync(MAINT) };
+}));
+app.post('/api/admin/maintenance', auth, wrap((req) => { req.body.on ? fs.writeFileSync(MAINT, '1') : fs.rmSync(MAINT, { force: true }); }));
+app.post('/api/link/start', wrap((req) => { if (fs.existsSync(MAINT)) throw new Error('Linking is paused for maintenance. Please try again later.'); limit('start', req.ip, 5, 3600e3);
   if (process.env.INVITE_CODE && !crypto.timingSafeEqual(sha(req.body.invite), sha(process.env.INVITE_CODE))) throw new Error('Wrong invite code');
   return bot.createPublic(req.body.label, !!req.body.business); }));
 app.get('/api/link/:id/status', linkAuth, wrap(async (req) => {

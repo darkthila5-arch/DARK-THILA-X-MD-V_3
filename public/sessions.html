@@ -12,6 +12,9 @@
   </section>
 
   <div id="panel" class="hide">
+    <div class="stats" style="margin:0 0 14px"><div class="stat"><small>RAM used</small><b id="ram">–</b></div><div class="stat"><small>Server uptime</small><b id="sup">–</b></div><div class="stat"><small>Free disk</small><b id="disk">–</b></div><div class="stat"><small>Node</small><b id="node">–</b></div></div>
+    <section class="glass row" style="margin-bottom:14px"><div><b>Maintenance mode</b><p>Pauses new public linking. Running bots stay online.</p></div>
+      <label class="switch" style="margin:0"><input type="checkbox" id="maint" onchange="maintenance(this)"><i></i></label></section>
     <section class="glass">
       <h3 class="card-t">➕ New session <small id="cap" class="mut" style="margin-left:auto"></small></h3>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
@@ -23,7 +26,9 @@
     <h2 class="sec">Sessions</h2>
     <p id="sum" style="margin-bottom:10px"></p>
     <input id="q" type="text" placeholder="Search name or number" oninput="filter()">
-    <div id="list" class="stack"></div>
+    <div class="tabbar" id="chips"><button type="button" class="btn sm" data-f="all" onclick="pick(this)">All</button><button type="button" class="btn sm ghost" data-f="online" onclick="pick(this)">Online</button><button type="button" class="btn sm ghost" data-f="offline" onclick="pick(this)">Offline</button><button type="button" class="btn sm ghost" data-f="visitor" onclick="pick(this)">Visitors</button></div>
+    <div id="list" class="cards"></div>
+    <button class="btn ghost sm" style="margin-top:16px" onclick="sessionStorage.removeItem('pw');location.reload()">Log out</button>
   </div>
 </main>
 
@@ -34,7 +39,15 @@ mountHero('Sessions','Manage linked numbers');
 fetch('/api/status').then(r=>r.json()).then(s=>setBrand(s.botName));
 const ST={connected:['ok','Online'],waiting_qr:['wait','Waiting for link'],starting:['wait','Starting'],reconnecting:['wait','Reconnecting'],error:['wait','Error – retrying']};
 let timer;
-function filter(){const q=$('#q').value.toLowerCase();[...$('#list').children].forEach(c=>c.classList.toggle('hide',!c.textContent.toLowerCase().includes(q)));}
+let mode='all';
+function pick(b){mode=b.dataset.f;[...$('#chips').children].forEach(c=>c.classList.toggle('ghost',c!==b));filter();}
+function filter(){const q=$('#q').value.toLowerCase();[...$('#list').children].forEach(c=>{const d=c.dataset;
+  const ok=mode==='all'||(mode==='online'&&d.on==='1')||(mode==='offline'&&d.on==='0')||(mode==='visitor'&&d.v==='1');
+  c.classList.toggle('hide',!ok||!c.textContent.toLowerCase().includes(q));});}
+async function server(){const j=await api('/api/admin/server');$('#ram').textContent=Math.round(j.ram/1048576)+' MB';$('#sup').textContent=fmtUp(j.uptime);
+  $('#disk').textContent=j.disk==null?'–':(j.disk/1073741824).toFixed(1)+' GB';$('#node').textContent=j.node;$('#maint').checked=j.maintenance;}
+async function maintenance(el){try{await api('/api/admin/maintenance',{method:'POST',body:JSON.stringify({on:el.checked})});toast(el.checked?'Maintenance on':'Maintenance off');}
+  catch(e){el.checked=!el.checked;toast(e.message,'err');}}
 // modal: resolves null on cancel, otherwise the input value (or true)
 function ask(text,value){return new Promise(res=>{const d=document.createElement('dialog');
   d.innerHTML=`<form method="dialog"><p></p>${value===undefined?'':'<input type="text">'}<button class="btn sm" value="ok">OK</button> <button class="btn ghost sm" value="no">Cancel</button></form>`;
@@ -43,7 +56,7 @@ function ask(text,value){return new Promise(res=>{const d=document.createElement
 function ago(t){return new Date(t).toLocaleDateString();}
 function card(x){
   const [cls,txt]=ST[x.status]||['wait',x.status];
-  return `<section class="glass">
+  return `<section class="glass" data-on="${x.status==='connected'?1:0}" data-v="${x.public?1:0}">
     <div class="row" style="margin-bottom:12px;align-items:flex-start">
       <div>
         <b style="font-size:16px">${esc(x.label)}</b>${x.isMain?' <span class="lock">★ main</span>':''}${x.public?' <span class="lock">👤 visitor</span>':''}
@@ -51,6 +64,7 @@ function card(x){
       </div>
       <div class="pill ${cls}"><b></b><span>${esc(txt)}</span></div>
     </div>
+    ${x.status!=='connected'&&(x.lastError||x.lastOnline)?`<div class="note" style="margin-bottom:12px">${x.lastError?'Last error: '+esc(x.lastError):''}${x.lastOnline?'<br>Last online: '+new Date(x.lastOnline).toLocaleString():''}</div>`:''}
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       ${x.status!=='connected'?`<a class="btn sm" href="/link?s=${encodeURIComponent(x.id)}">🔗 Link</a>`:''}
       <details class="more" data-id="${x.id}" style="flex-basis:100%"><summary>⋯ More</summary><div>
@@ -68,7 +82,7 @@ async function load(manual){
   const pw=$('#pw').value;
   if(manual&&pw)sessionStorage.setItem('pw',pw);
   try{
-    const j=await api('/api/sessions');
+    const j=await api('/api/sessions');server().catch(()=>{});
     $('#login').classList.add('hide');$('#panel').classList.remove('hide');
     $('#cap').textContent=j.sessions.length+' / '+j.max;
     const open=[...document.querySelectorAll('details[open]')].map(d=>d.dataset.id);

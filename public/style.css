@@ -217,3 +217,7 @@ img,video,audio{max-width:100%}.stack,.glass{min-width:0}.tabbar{scrollbar-width
 .banner p{color:#e9ecf1;text-shadow:0 1px 6px #000}
 @media(max-width:700px){.banner{height:150px}.banner h1{font-size:20px}.preview .ring{width:76px;height:76px;margin-bottom:8px}.preview .note,.preview .pill{display:none}}
 body,.btn,input,select,textarea,h1,h2,h3,.brand,.sec,.stat b{font-family:Poppins,'Noto Sans Sinhala',system-ui,sans-serif!important}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:14px;align-items:start;margin-top:12px}.cards .glass{overflow-wrap:anywhere}
+.nav .logo{flex:none;object-fit:cover}
+@media(max-width:380px){.nav{padding:10px;gap:6px}.links{gap:0}.links a{padding:7px 8px;font-size:13px}}
