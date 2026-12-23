@@ -165,6 +165,21 @@
         <div class="note">In WhatsApp: <b>.alwaysonline on / off</b>. Press <b>Save</b> after changing.</div>
       </section>
 
+      <section class="glass" id="autoBox" oninput="event.stopPropagation()" onchange="event.stopPropagation()">
+        <h3 class="card-t">💬 Auto reply</h3>
+        <label>When someone sends</label><input type="text" id="arWord" placeholder="hi" maxlength="100">
+        <label>Reply with</label><input type="text" id="arText" placeholder="Hello! 👋" maxlength="500">
+        <button type="button" class="btn sm" onclick="autoDo({op:'reply-add',word:$('#arWord').value,text:$('#arText').value},['arWord','arText'])">➕ Add reply</button>
+        <div id="arList"></div>
+        <h3 class="card-t" style="margin-top:18px">⏰ Scheduled messages</h3>
+        <label>To (number with country code)</label><input type="text" id="jTo" placeholder="94771234567">
+        <label>Message</label><input type="text" id="jText" maxlength="500">
+        <label>Date and time</label><input type="datetime-local" id="jAt">
+        <button type="button" class="btn sm" onclick="autoDo({op:'job-add',to:$('#jTo').value,text:$('#jText').value,at:new Date($('#jAt').value).getTime()},['jText','jAt'])">➕ Schedule</button>
+        <div id="jList"></div>
+        <div class="note">These are saved at once, no need to press <b>Save</b>.</div>
+      </section>
+
       <div class="savebar">
         <button class="btn" onclick="save()">Save settings</button><span id="dirty" class="mut"></span>
       </div>
@@ -175,7 +190,7 @@
 <script src="/app.js"></script>
 <script>
 (()=>{const st=document.querySelector('#panel .stack'),secs=[...st.querySelectorAll(':scope>section')],bar=document.createElement('div');bar.className='tabbar';
-const tabs={General:[0,2,3,4,11],Images:[1],Media:[5],Privacy:[7,10],Automation:[6,8,9]};
+const tabs={General:[0,2,3,4,11],Images:[1],Media:[5],Privacy:[7,10],Automation:[12,6,8,9]};
 const show=n=>{secs.forEach((s,i)=>s.classList.toggle('hide',!tabs[n].includes(i)));[...bar.children].forEach(b=>b.classList.toggle('ghost',b.textContent!==n))};
 for(const n in tabs){const b=document.createElement('button');b.type='button';b.className='btn sm';b.textContent=n;b.onclick=()=>show(n);bar.append(b)}
 st.prepend(bar);show('General');
@@ -214,11 +229,25 @@ function fill(s){
   F.forEach(k=>$('#'+k).value=s[k]||'');$('#callReject').checked=!!s.callReject;$('#alwaysOnline').checked=!!s.alwaysOnline;$('#buttons').checked=!!s.buttons;$('#antidelete').checked=!!s.antidelete;$('#viewOnce').checked=!!s.viewOnce;$('#statusView').checked=!!s.statusView;$('#statusReact').checked=!!s.statusReact;$('#statusSend').checked=!!s.statusSend;$('#autoRead').checked=!!s.autoRead;
   $('#sessNum').textContent=s.sessionOwner?'+'+s.sessionOwner:'not linked yet';prev();
 }
+let autoData={replies:{},jobs:[]};
+function drawAuto(j){
+  autoData=j;
+  const row=(t,fn)=>`<div class="row"><div>${t}</div><button type="button" class="btn ghost sm" onclick="${fn}">🗑️</button></div>`;
+  $('#arList').innerHTML=Object.entries(j.replies).map(([k,v],i)=>row(`<b>${esc(k)}</b><p>${esc(v)}</p>`,`delReply(${i})`)).join('')||'<p class="mut">No auto replies yet.</p>';
+  $('#jList').innerHTML=j.jobs.map((x,i)=>row(`<b>${esc(new Date(x.at).toLocaleString())}</b><p>${esc(x.jid.split('@')[0])}: ${esc(x.text)}</p>`,`delJob(${i})`)).join('')||'<p class="mut">Nothing scheduled.</p>';
+}
+const delReply=i=>autoDo({op:'reply-del',word:Object.keys(autoData.replies)[i]});
+const delJob=i=>{const x=autoData.jobs[i];autoDo({op:'job-del',to:x.jid,text:x.text,at:x.at});};
+async function autoDo(body,clear=[]){
+  try{drawAuto(await sapi('/api/auto'+Q,{method:'POST',body:JSON.stringify(body)}));clear.forEach(id=>$('#'+id).value='');toast('✅ Done');}
+  catch(e){toast(e.message,'err');}
+}
 async function load(){
   if($('#pw').value)sessionStorage.setItem(KEY,$('#pw').value);
   try{
     const st=await sapi('/api/settings'+Q);
     fill(st);
+    sapi('/api/auto'+Q).then(drawAuto).catch(e=>toast(e.message,'err'));
     $('#login').classList.add('hide');$('#panel').classList.remove('hide');
     setBrand(st.botName);
   }catch(e){sessionStorage.removeItem(KEY);$('#lmsg').textContent=e.message;}

@@ -152,6 +152,34 @@ const settingsOut = (id, extra) => ({
   ...settings.get(id), ...extra,
   sessionId: id, sessionLabel: bot.get(id).label, sessionOwner: bot.get(id).number || ''
 });
+// auto replies + scheduled messages (same data as .autoreply and .schedule)
+const auto = require('./lib/automod');
+const autoOut = (sid) => ({ replies: auto.load(sid).replies, jobs: auto.load(sid).jobs.map(({ jid, text, at }) => ({ jid, text, at })) });
+app.get('/api/auto', sessionAuth, (req, res) => res.json(autoOut(req.sid)));
+app.post('/api/auto', sessionAuth, (req, res) => {
+  const b = req.body || {}, d = auto.load(req.sid);
+  const fail = (error) => res.status(400).json({ error });
+  const word = String(b.word || '').trim().toLowerCase(), text = String(b.text || '').trim().slice(0, 500);
+  if (b.op === 'reply-add') {
+    if (!word || !text || word.length > 100 || word in {}) return fail('Type a word and a reply');
+    if (!Object.hasOwn(d.replies, word) && Object.keys(d.replies).length >= 100) return fail('Maximum 100 auto replies');
+    d.replies[word] = text;
+  } else if (b.op === 'reply-del') {
+    if (Object.hasOwn(d.replies, word)) delete d.replies[word];
+  } else if (b.op === 'job-add') {
+    const to = String(b.to || '').trim(), at = Number(b.at);
+    const jid = /^[\d-]+@g\.us$/.test(to) ? to : /^\d{9,15}$/.test(to.replace(/[+\s-]/g, '')) ? to.replace(/\D/g, '') + '@s.whatsapp.net' : '';
+    if (!jid) return fail('Type the number with country code, e.g. 94771234567');
+    if (!text || !(at > Date.now() && at < Date.now() + 366 * 864e5)) return fail('Type a message and pick a future time');
+    try { auto.addJob(req.sid, { jid, by: 'web', text, at }); } catch (e) { return fail('You already have 10 scheduled messages'); }
+  } else if (b.op === 'job-del') {
+    const i = d.jobs.findIndex((j) => j.at === b.at && j.jid === b.to && j.text === b.text);
+    if (i >= 0) d.jobs.splice(i, 1);
+  } else return fail('Unknown action');
+  auto.save(req.sid);
+  res.json(autoOut(req.sid));
+});
+
 app.get('/api/settings', sessionAuth, (req, res) => res.json(settingsOut(req.sid)));
 app.post('/api/settings', sessionAuth, async (req, res) => {
   const body = { ...(req.body || {}) };
