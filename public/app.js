@@ -45,7 +45,7 @@ function setBrand(name) { const b = $('#brandName'); if (b) b.textContent = name
 function mountHero(title, sub) {
   const w = $('.wrap'); if (!w) return;
   w.insertAdjacentHTML('afterbegin',
-    `<div class="banner"><div class="bimg"><img src="/hero.webp" alt=""></div>
+    `<div class="banner"><div class="bimg"><img src="/banner.webp" alt=""></div>
        <div class="bt"><h1 class="grad" id="hTitle">${esc(title)}</h1><p>${esc(sub || '')}</p></div></div>`);
 }
 

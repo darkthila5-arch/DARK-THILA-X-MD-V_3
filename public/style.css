@@ -221,3 +221,9 @@ body,.btn,input,select,textarea,h1,h2,h3,.brand,.sec,.stat b{font-family:Poppins
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:14px;align-items:start;margin-top:12px}.cards .glass{overflow-wrap:anywhere}
 .nav .logo{flex:none;object-fit:cover}
 @media(max-width:380px){.nav{padding:10px;gap:6px}.links{gap:0}.links a{padding:7px 8px;font-size:13px}}
+
+/* wide banner: show the whole picture, title goes under it */
+.banner{height:auto!important}
+.banner .bimg{position:static!important;aspect-ratio:16/5;border-radius:18px!important;-webkit-mask-image:none!important;mask-image:none!important}
+.banner img{object-fit:contain!important;animation:none!important}
+.banner .bt{position:static!important;margin-top:8px}
