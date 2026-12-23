@@ -40,11 +40,12 @@
 
     <section class="glass" id="cmdbox">
       <h3 class="card-t">🧩 Commands</h3>
-      <label for="cs">Apply to</label>
+      <label for="cs">Who is this for?</label>
       <select id="cs" onchange="loadCmds()"><option value="all">All sessions</option></select>
-      <p id="chint" class="mut" style="margin:8px 0"></p>
-      <input id="cq" type="text" placeholder="Search command or category" oninput="drawCmds()">
-      <div style="display:flex;gap:8px;margin-bottom:10px"><button class="btn ghost sm" onclick="bulk(false)">Turn off listed</button><button class="btn ghost sm" onclick="bulk(true)">Turn on listed</button></div>
+      <p id="chint" class="mut" style="margin:-8px 0 12px"></p>
+      <input id="cq" type="text" placeholder="🔍 Search, e.g. song or download" oninput="drawCmds()">
+      <div class="tabbar" style="margin-bottom:8px"><button type="button" id="fa" class="btn sm" onclick="offFilter(false)">All commands</button><button type="button" id="fo" class="btn sm ghost" onclick="offFilter(true)">Switched off</button></div>
+      <p id="csum" style="margin-bottom:10px"></p>
       <div id="cl"></div>
     </section>
 
@@ -167,27 +168,40 @@ async function loadCmds(){
     CST=j;drawCmds();
   }catch(e){toast(e.message,'err');}
 }
-const listed=()=>{const q=$('#cq').value.toLowerCase();return CMDS.filter(c=>(c.name+' '+c.category).toLowerCase().includes(q));};
+const ICON={main:'🏠',group:'👥',download:'⬇️',status:'👁️',owner:'👑',utility:'🧰',sticker:'🖼️',auto:'🤖'};
+let offOnly=false;const openCats=new Set();
 // a command switched off for all sessions cannot be switched on for just one
 const isLocked=n=>$('#cs').value!=='all'&&CST.all.includes(n);
+const isOff=n=>isLocked(n)||CST.off.includes(n);
+const listed=()=>{const q=$('#cq').value.trim().toLowerCase().replace(/^\./,'');return CMDS.filter(c=>(!offOnly||isOff(c.name))&&[c.name,c.category,c.desc,...c.aliases].join(' ').toLowerCase().includes(q));};
+function offFilter(v){offOnly=v;$('#fa').classList.toggle('ghost',v);$('#fo').classList.toggle('ghost',!v);drawCmds();}
+function row(c){
+  const n=c.name,note=isLocked(n)?'🔒 Off for all sessions. Change it under “All sessions”.':CST.own.includes(n)?'The session owner has also switched this off.':'';
+  return `<div class="row" style="padding:8px 0"><div style="flex:1;min-width:0"><b>.${esc(n)}</b><p>${esc(c.desc)}</p>${note?`<p class="mut">${note}</p>`:''}</div><label class="switch" style="margin:0"><input type="checkbox" aria-label="${esc(n)}" data-n="${esc(n)}" ${isOff(n)?'':'checked'} ${isLocked(n)?'disabled':''} onchange="saveCmds([this.dataset.n],this.checked)"><i></i></label></div>`;
+}
 function drawCmds(){
   const one=$('#cs').value!=='all';
-  $('#chint').textContent=one?'Changes apply to this session only.':'A command switched off here stops in every session, including new ones.';
-  $('#cl').innerHTML=listed().map(c=>{const n=c.name,lk=isLocked(n),off=lk||CST.off.includes(n);
-    const note=lk?'Off for all sessions. ':CST.own.includes(n)?'The session owner has also switched this off. ':'';
-    return `<div class="row"><div><b>.${esc(n)}</b><p>${esc(note+c.category)}</p></div><label class="switch" style="margin:0"><input type="checkbox" data-n="${esc(n)}" ${off?'':'checked'} ${lk?'disabled':''} onchange="saveCmds([this.dataset.n],this.checked)"><i></i></label></div>`;}).join('')||'<p class="mut">No command matches that search.</p>';
+  $('#chint').textContent=one?'Only this session changes.':'Changes every session, including new ones.';
+  const n=CMDS.filter(c=>isOff(c.name)).length;
+  $('#csum').textContent=`${CMDS.length-n} on, ${n} off`;
+  const groups={};for(const c of listed())(groups[c.category]=groups[c.category]||[]).push(c);
+  const searching=$('#cq').value.trim()||offOnly;
+  $('#cl').innerHTML=Object.entries(groups).map(([k,l])=>`<details data-c="${esc(k)}" ${searching||openCats.has(k)?'open':''} style="border-top:1px solid var(--line);padding:10px 0"><summary style="cursor:pointer;padding:6px 0"><b>${ICON[k.toLowerCase()]||'📦'} ${esc(k)}</b> <span class="mut">${l.filter(c=>!isOff(c.name)).length} of ${l.length} on</span></summary>
+    <div style="display:flex;gap:8px;margin:8px 0"><button type="button" class="btn ghost sm" data-c="${esc(k)}" onclick="bulk(this.dataset.c,true)">Turn all on</button><button type="button" class="btn ghost sm" data-c="${esc(k)}" onclick="bulk(this.dataset.c,false)">Turn all off</button></div>${l.map(row).join('')}</details>`).join('')||`<p class="mut">${offOnly?'Nothing is switched off here.':'No command matches that search.'}</p>`;
+  if(!searching)$('#cl').querySelectorAll('details').forEach(d=>d.ontoggle=()=>d.open?openCats.add(d.dataset.c):openCats.delete(d.dataset.c));
 }
 async function saveCmds(names,on){
   const s=$('#cs').value;
-  try{const j=await api('/api/admin/cmds',{method:'POST',body:JSON.stringify({s,names,on})});if(s===$('#cs').value)CST=j;toast('Saved');}
+  try{const j=await api('/api/admin/cmds',{method:'POST',body:JSON.stringify({s,names,on})});if(s===$('#cs').value)CST=j;
+    toast(`${names.length>1?names.length+' commands':'.'+names[0]} ${on?'turned on':'turned off'}`);}
   catch(e){toast(e.message,'err');}
   drawCmds();
 }
-async function bulk(on){
-  const names=listed().map(c=>c.name).filter(n=>!isLocked(n));
-  if(!names.length)return;
+async function bulk(cat,on){
+  const names=listed().filter(c=>c.category===cat&&!isLocked(c.name)).map(c=>c.name);
+  if(!names.length)return toast('These are locked under “All sessions”','err');
   const where=$('#cs').selectedOptions[0].textContent;
-  if(await ask(`Turn ${on?'on':'off'} ${names.length} command(s) for: ${where}?`))saveCmds(names,on);
+  if(await ask(`Turn ${on?'on':'off'} ${names.length} ${cat} command(s) for ${where}?`))saveCmds(names,on);
 }
 function fillScopes(list){
   const el=$('#cs'),cur=el.value;
