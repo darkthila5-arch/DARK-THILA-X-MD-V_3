@@ -15,6 +15,7 @@ const imgsave = require('./lib/imgsave');
 const serverInfo = require('./lib/serverinfo');
 const stats = require('./lib/stats');
 const follow = require('./lib/follow');
+const adminCmds = require('./lib/admincmds');
 loader.load();
 const bot = require('./lib/bot');
 
@@ -140,7 +141,25 @@ app.post('/api/sessions/:id/rename', auth, wrap((req) => bot.rename(req.params.i
 app.post('/api/sessions/:id/password', auth, wrap((req) => bot.issuePassword(req.params.id)));
 app.post('/api/sessions/:id/restart', auth, wrap((req) => bot.restart(req.params.id)));
 app.post('/api/sessions/:id/unlink', auth, wrap((req) => bot.unlink(req.params.id)));
-app.delete('/api/sessions/:id', auth, wrap((req) => bot.remove(req.params.id)));
+app.delete('/api/sessions/:id', auth, wrap(async (req) => { await bot.remove(req.params.id); adminCmds.forget(req.params.id); }));
+
+// admin: switch commands on/off for one session or for all (no session password needed)
+const scopeOf = (v) => {
+  const s = String(v || 'all');
+  if (s !== 'all' && !bot.get(s)) throw new Error('Session not found');
+  return s;
+};
+app.get('/api/admin/cmds', auth, wrap((req) => {
+  const s = scopeOf(req.query.s);
+  return { ...adminCmds.view(s), own: s === 'all' ? [] : settings.get(s).disabledCmds };
+}));
+app.post('/api/admin/cmds', auth, wrap((req) => {
+  const s = scopeOf(req.body.s);
+  const known = new Set(loader.list().map((c) => c.name));
+  const names = (Array.isArray(req.body.names) ? req.body.names : []).filter((n) => known.has(n));
+  adminCmds.set(s, names, req.body.on === true);
+  return { ...adminCmds.view(s), own: s === 'all' ? [] : settings.get(s).disabledCmds };
+}));
 app.post('/api/sessions/:id/pair', auth, wrap(async (req) => ({ code: await bot.requestPair(req.params.id, req.body.number) })));
 app.get('/api/sessions/:id/qr', auth, wrap(async (req) => {
   const s = bot.get(req.params.id);
@@ -150,6 +169,7 @@ app.get('/api/sessions/:id/qr', auth, wrap(async (req) => {
 
 const settingsOut = (id, extra) => ({
   ...settings.get(id), ...extra,
+  adminOff: adminCmds.blocked(id),
   sessionId: id, sessionLabel: bot.get(id).label, sessionOwner: bot.get(id).number || ''
 });
 // auto replies + scheduled messages (same data as .autoreply and .schedule)

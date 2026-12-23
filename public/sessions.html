@@ -38,6 +38,16 @@
       </div>
     </section>
 
+    <section class="glass" id="cmdbox">
+      <h3 class="card-t">🧩 Commands</h3>
+      <label for="cs">Apply to</label>
+      <select id="cs" onchange="loadCmds()"><option value="all">All sessions</option></select>
+      <p id="chint" class="mut" style="margin:8px 0"></p>
+      <input id="cq" type="text" placeholder="Search command or category" oninput="drawCmds()">
+      <div style="display:flex;gap:8px;margin-bottom:10px"><button class="btn ghost sm" onclick="bulk(false)">Turn off listed</button><button class="btn ghost sm" onclick="bulk(true)">Turn on listed</button></div>
+      <div id="cl"></div>
+    </section>
+
     <h2 class="sec">Command usage</h2>
     <section class="glass"><p id="top">–</p></section>
     <h2 class="sec">Sessions</h2>
@@ -125,6 +135,7 @@ function card(x){
       <details class="more" data-id="${x.id}" style="flex-basis:100%"><summary>⋯ More</summary><div>
       <button class="btn ghost sm" onclick="act('${x.id}','restart')">🔄 Restart</button>
       <a class="btn ghost sm" href="/settings?s=${encodeURIComponent(x.id)}">⚙️ Settings</a>
+      <button class="btn ghost sm" onclick="openCmds('${x.id}')">🧩 Commands</button>
       <button class="btn ghost sm" onclick="pass('${x.id}')">🔑 New password</button>
       <button class="btn ghost sm" onclick="ren('${x.id}','${esc(x.label).replace(/'/g,'')}')">✏️ Rename</button>
       <button class="btn ghost sm" onclick="act('${x.id}','unlink','Unlink WhatsApp from this session?')">⛓️‍💥 Unlink</button>
@@ -135,16 +146,57 @@ function card(x){
 }
 function copy(t){navigator.clipboard.writeText(t).then(()=>toast('Copied'),()=>toast('Could not copy','err'));}
 // three tabs: the sessions come first, server details and channels are one tap away
-(()=>{const p=$('#panel'),g={Sessions:[],Server:[],Channels:[]};let cur='Server';
+(()=>{const p=$('#panel'),g={Sessions:[],Server:[],Channels:[],Commands:[]};let cur='Server';
   for(const el of [...p.children]){
     if(el.id==='tabs'||el.matches('button'))continue;
     if(el.matches('h2'))cur=el.textContent==='Sessions'?'Sessions':'Server';
     let k=cur;const t=el.querySelector('.card-t')?.textContent||'';
-    if(t.includes('Channel'))k='Channels';if(t.includes('New session'))k='Sessions';
+    if(t.includes('Channel'))k='Channels';if(el.id==='cmdbox')k='Commands';if(t.includes('New session'))k='Sessions';
     g[k].push(el);}
   const show=n=>{for(const k in g)g[k].forEach(e=>e.style.display=k===n?'':'none');[...$('#tabs').children].forEach(b=>b.classList.toggle('ghost',b.textContent!==n));};
-  for(const n in g){const b=document.createElement('button');b.type='button';b.className='btn sm';b.textContent=n;b.onclick=()=>show(n);$('#tabs').append(b);}
+  for(const n in g){const b=document.createElement('button');b.type='button';b.className='btn sm';b.textContent=n;b.onclick=()=>{show(n);if(n==='Commands')loadCmds();};$('#tabs').append(b);}
   show('Sessions');})();
+// admin command switches
+let CMDS=[],CST={all:[],off:[],own:[]};
+async function loadCmds(){
+  const s=$('#cs').value;
+  try{
+    if(!CMDS.length)CMDS=await api('/api/commands');
+    const j=await api('/api/admin/cmds?s='+encodeURIComponent(s));
+    if(s!==$('#cs').value)return;
+    CST=j;drawCmds();
+  }catch(e){toast(e.message,'err');}
+}
+const listed=()=>{const q=$('#cq').value.toLowerCase();return CMDS.filter(c=>(c.name+' '+c.category).toLowerCase().includes(q));};
+// a command switched off for all sessions cannot be switched on for just one
+const isLocked=n=>$('#cs').value!=='all'&&CST.all.includes(n);
+function drawCmds(){
+  const one=$('#cs').value!=='all';
+  $('#chint').textContent=one?'Changes apply to this session only.':'A command switched off here stops in every session, including new ones.';
+  $('#cl').innerHTML=listed().map(c=>{const n=c.name,lk=isLocked(n),off=lk||CST.off.includes(n);
+    const note=lk?'Off for all sessions. ':CST.own.includes(n)?'The session owner has also switched this off. ':'';
+    return `<div class="row"><div><b>.${esc(n)}</b><p>${esc(note+c.category)}</p></div><label class="switch" style="margin:0"><input type="checkbox" data-n="${esc(n)}" ${off?'':'checked'} ${lk?'disabled':''} onchange="saveCmds([this.dataset.n],this.checked)"><i></i></label></div>`;}).join('')||'<p class="mut">No command matches that search.</p>';
+}
+async function saveCmds(names,on){
+  const s=$('#cs').value;
+  try{const j=await api('/api/admin/cmds',{method:'POST',body:JSON.stringify({s,names,on})});if(s===$('#cs').value)CST=j;toast('Saved');}
+  catch(e){toast(e.message,'err');}
+  drawCmds();
+}
+async function bulk(on){
+  const names=listed().map(c=>c.name).filter(n=>!isLocked(n));
+  if(!names.length)return;
+  const where=$('#cs').selectedOptions[0].textContent;
+  if(await ask(`Turn ${on?'on':'off'} ${names.length} command(s) for: ${where}?`))saveCmds(names,on);
+}
+function fillScopes(list){
+  const el=$('#cs'),cur=el.value;
+  const html='<option value="all">All sessions</option>'+list.map(x=>`<option value="${esc(x.id)}">${esc(x.label)}${x.number?' (+'+esc(x.number)+')':''}</option>`).join('');
+  if(el.dataset.h===html)return;
+  el.dataset.h=html;el.innerHTML=html;el.value=cur;
+  if(!el.value){el.value='all';loadCmds();}
+}
+function openCmds(id){$('#cs').value=id;[...$('#tabs').children].find(b=>b.textContent==='Commands').click();}
 async function load(manual){
   const pw=$('#pw').value;
   if(manual&&pw)sessionStorage.setItem('pw',pw);
@@ -157,7 +209,7 @@ async function load(manual){
     const on=j.sessions.filter(x=>x.status==='connected').length;
     $('#sum').textContent=`Total ${j.sessions.length}, online ${on}, offline ${j.sessions.length-on}`;filter();
     open.forEach(i=>{const d=document.querySelector(`details[data-id="${i}"]`);if(d)d.open=true});
-    loadFollow();
+    loadFollow();fillScopes(j.sessions);
     $('#onl').textContent=on+' / '+j.sessions.length;
     server().catch(e=>{$('#srverr').textContent='Could not load server details: '+e.message;});extras().catch(()=>{});
     if(!timer)timer=setInterval(()=>load(),5000);
