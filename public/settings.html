@@ -180,6 +180,13 @@
         <div class="note">These are saved at once, no need to press <b>Save</b>.</div>
       </section>
 
+      <section class="glass" id="cmdBox" oninput="event.stopPropagation()" onchange="event.stopPropagation()">
+        <h3 class="card-t">🧩 Commands</h3>
+        <p class="mut">Switch a command off for this number. Changes are saved at once.</p>
+        <input type="text" id="cq" placeholder="🔍 Search command" oninput="drawCmds()">
+        <div id="cList"></div>
+      </section>
+
       <div class="savebar">
         <button class="btn" onclick="save()">Save settings</button><span id="dirty" class="mut"></span>
       </div>
@@ -190,7 +197,7 @@
 <script src="/app.js"></script>
 <script>
 (()=>{const st=document.querySelector('#panel .stack'),secs=[...st.querySelectorAll(':scope>section')],bar=document.createElement('div');bar.className='tabbar';
-const tabs={General:[0,2,3,4,11],Images:[1],Media:[5],Privacy:[7,10],Automation:[12,6,8,9]};
+const tabs={General:[0,2,3,4,11],Images:[1],Media:[5],Privacy:[7,10],Automation:[12,6,8,9],Commands:[13]};
 const show=n=>{secs.forEach((s,i)=>s.classList.toggle('hide',!tabs[n].includes(i)));[...bar.children].forEach(b=>b.classList.toggle('ghost',b.textContent!==n))};
 for(const n in tabs){const b=document.createElement('button');b.type='button';b.className='btn sm';b.textContent=n;b.onclick=()=>show(n);bar.append(b)}
 st.prepend(bar);show('General');
@@ -242,11 +249,22 @@ async function autoDo(body,clear=[]){
   try{drawAuto(await sapi('/api/auto'+Q,{method:'POST',body:JSON.stringify(body)}));clear.forEach(id=>$('#'+id).value='');toast('✅ Done');}
   catch(e){toast(e.message,'err');}
 }
+let cmds=[],off=new Set();
+function drawCmds(){
+  const q=$('#cq').value.toLowerCase();
+  $('#cList').innerHTML=cmds.filter(c=>c.name.includes(q)).map(c=>`<div class="row"><div><b>.${esc(c.name)}</b><p>${esc(c.desc||'')}</p></div><label class="switch" style="margin:0"><input type="checkbox" ${off.has(c.name)?'':'checked'} onchange="toggleCmd('${esc(c.name)}',this.checked)"><i></i></label></div>`).join('');
+}
+let cmdSave=Promise.resolve();   // one save at a time, so quick taps cannot overwrite each other
+function toggleCmd(n,on){
+  on?off.delete(n):off.add(n);
+  cmdSave=cmdSave.then(()=>sapi('/api/settings'+Q,{method:'POST',body:JSON.stringify({disabledCmds:[...off]})})).then(()=>toast(on?'✅ .'+n+' on':'⛔ .'+n+' off')).catch(e=>toast(e.message,'err'));
+}
 async function load(){
   if($('#pw').value)sessionStorage.setItem(KEY,$('#pw').value);
   try{
     const st=await sapi('/api/settings'+Q);
     fill(st);
+    off=new Set(st.disabledCmds||[]);api('/api/commands').then(c=>{cmds=c;drawCmds();}).catch(e=>toast(e.message,'err'));
     sapi('/api/auto'+Q).then(drawAuto).catch(e=>toast(e.message,'err'));
     $('#login').classList.add('hide');$('#panel').classList.remove('hide');
     setBrand(st.botName);

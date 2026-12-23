@@ -104,6 +104,9 @@ function ask(text,value){return new Promise(res=>{const d=document.createElement
   d.querySelector('p').textContent=text;const i=d.querySelector('input');if(i)i.value=value;
   d.onclose=()=>{res(d.returnValue==='ok'?(i?i.value:true):null);d.remove()};document.body.append(d);d.showModal();});}
 function ago(t){return new Date(t).toLocaleDateString();}
+const dur=ms=>{const m=Math.floor(ms/60000);return m<60?m+' min':m<1440?Math.floor(m/60)+' h '+m%60+' min':Math.floor(m/1440)+' d '+Math.floor(m%1440/60)+' h';};
+// the numbers WhatsApp sends when a connection closes, in plain words
+const reason=e=>({401:'WhatsApp removed this linked device. Link again.',403:'WhatsApp refused this number (it may be restricted).',408:'Connection timed out. It will retry.',428:'Connection closed. It will retry.',440:'The same session is open somewhere else.',500:'The saved login looks broken. Unlink and link again.',503:'WhatsApp is busy. It will retry.'})[parseInt(e)]||'Disconnected. It will retry.';
 function card(x){
   const [cls,txt]=ST[x.status]||['wait',x.status];
   return `<section class="glass" data-on="${x.status==='connected'?1:0}" data-v="${x.public?1:0}">
@@ -114,6 +117,8 @@ function card(x){
       </div>
       <div class="pill ${cls}"><b></b><span>${esc(txt)}</span></div>
     </div>
+    ${x.status==='connected'&&x.onlineAt?`<p class="mut" style="margin-bottom:10px">🟢 Online for ${dur(Date.now()-x.onlineAt)}</p>`:''}
+    ${x.status!=='connected'&&x.lastError?`<p style="margin-bottom:8px">⚠️ ${esc(reason(x.lastError))}</p>`:''}
     ${x.status!=='connected'&&(x.lastError||x.lastOnline)?`<div class="note" style="margin-bottom:12px">${x.lastError?'Last error: '+esc(x.lastError):''}${x.lastOnline?'<br>Last online: '+new Date(x.lastOnline).toLocaleString():''}</div>`:''}
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       ${x.status!=='connected'?`<a class="btn sm" href="/link?s=${encodeURIComponent(x.id)}">🔗 Link</a>`:''}
@@ -182,7 +187,9 @@ async function ren(id,old){
   try{await api(`/api/sessions/${id}/rename`,{method:'POST',body:JSON.stringify({label})});load();}catch(e){toast(e.message,'err');}
 }
 async function del(id){
-  if(!await ask('Delete this session and its WhatsApp login? This cannot be undone.'))return;
+  const typed=await ask('This deletes the session and its WhatsApp login. It cannot be undone. Type DELETE to confirm.','');
+  if(typed===null)return;
+  if(typed.trim().toUpperCase()!=='DELETE')return toast('Not deleted','err');
   try{await api('/api/sessions/'+id,{method:'DELETE'});toast('Deleted');load();}catch(e){toast(e.message,'err');}
 }
 if(sessionStorage.getItem('pw'))load();
