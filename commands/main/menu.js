@@ -88,16 +88,31 @@ module.exports = {
     //   select  -> bot image card, then an "Open menu" select list (groups: one interactive card with the select list)
     // If a style fails, the other one / the text menu is used.
     let headSent = false;
-    if (s.menuStyle !== 'catalog' && s.buttons && !chosen && pick !== 'all') {
+    // "Catalog image": only the picture changes (product-style card); buttons / list / text still follow the session's choice
+    if (s.menuCatalog || s.menuStyle === 'catalog') {
+      try {
+        const own = sock.user.id.replace(/:\d+(?=@)/, '');
+        await sock.sendMessage(jid, {
+          product: {
+            productImage: settings.imageFor(s, 'menuImage').image, productImageCount: 1,
+            productId: '1234567890', retailerId: 'DARKTHILA', title: s.botName,
+            currencyCode: 'USD', priceAmount1000: 9990, url: `https://wa.me/${own.split('@')[0]}`
+          },
+          businessOwnerJid: own, body: head, footer: s.footer
+        }, { quoted: m });
+        headSent = true;
+      } catch (e) { console.warn('[menu] catalog image failed:', e.message); require('../../lib/errlog').add(sock.sessionId, 'catalog menu', e.message); }
+    }
+    if (s.buttons && !chosen && pick !== 'all') {
       const rows = Object.entries(cats).map(([k, v]) => {
         const [icon, title] = CAT[k] || [DEFAULT, k.toUpperCase()];
         return { title: `${icon} ${bold(title)}`, short: `${icon} ${title}`, description: `${ARROW} ${v.length} commands`, rowId: `${prefix}menu ${k.toLowerCase()}` };
       });
       rows.push({ title: `❖ ${bold('ALL MENU')}`, short: '❖ ALL MENU', description: `${ARROW} ${commands.length} commands`, rowId: `${prefix}menu all` });
-      const image = settings.imageFor(s, 'menuImage');
-      const card = (style) => async () => { const r = await buttons.sendMenuCard(sock, jid, { text: head + '\n\n' + `Select a category ${ARROW}`, footer: s.footer, rows, image, style }, m); console.log(`[menu] sent ${style} card`); return r; };
+      const image = headSent ? null : settings.imageFor(s, 'menuImage');
+      const card = (style) => async () => { const r = await buttons.sendMenuCard(sock, jid, { text: (image ? head + '\n\n' : '') + `Select a category ${ARROW}`, footer: s.footer, rows, image, style }, m); console.log(`[menu] sent ${style} card`); return r; };
       const selectPrivate = async () => { // image card + classic list message (works on phone and WhatsApp Web)
-        await sendCard(sock, jid, m, `${head}\n\n${s.footer}`, 'menuImage');
+        if (!headSent) await sendCard(sock, jid, m, `${head}\n\n${s.footer}`, 'menuImage');
         headSent = true;
         return buttons.sendList(sock, jid, { text: `Select a category ${ARROW}`, footer: s.footer, buttonText: 'Open menu', rows }, m);
       };
@@ -125,21 +140,6 @@ module.exports = {
     }
     if (hasOwner) body += `\n${LOCK} = ${bold('owner only')}\n`;
     body += `\n${s.footer}`;
-
-    // catalog card: product-style image on top, menu text under it (unofficial; some WhatsApp versions may not show it)
-    if (s.menuStyle === 'catalog' && !chosen) {
-      try {
-        const own = sock.user.id.replace(/:\d+(?=@)/, '');
-        return await sock.sendMessage(jid, {
-          product: {
-            productImage: settings.imageFor(s, 'menuImage').image, productImageCount: 1,
-            productId: '1234567890', retailerId: 'DARKTHILA', title: s.botName,
-            currencyCode: 'USD', priceAmount1000: 9990, url: `https://wa.me/${own.split('@')[0]}`
-          },
-          businessOwnerJid: own, body: `${head}\n${body}`, footer: s.footer
-        }, { quoted: m });
-      } catch (e) { console.warn('[menu] catalog style failed:', e.message); require('../../lib/errlog').add(sock.sessionId, 'catalog menu', e.message); }
-    }
 
     if (headSent) return sock.sendMessage(jid, { text: body.trim() }, { quoted: m });
     // image captions are limited in length: a category (or a short menu) = ONE message with the image, the full menu = image card + the command list

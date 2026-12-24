@@ -86,11 +86,12 @@
         <h3 class="card-t">🔘 Buttons</h3>
         <div class="row"><div><b>Button menus</b><p>Show the menu and download choices as tappable buttons. Turn off if your WhatsApp does not display them.</p></div>
           <label class="switch" style="margin:0"><input type="checkbox" id="buttons"><i></i></label></div>
+        <div class="row"><div><b>Catalog menu image</b><p>Show the menu picture as a product card (may not show on every WhatsApp).</p></div>
+          <label class="switch" style="margin:0"><input type="checkbox" id="menuCatalog"><i></i></label></div>
         <label>Menu style</label>
         <select id="menuStyle">
           <option value="buttons">🔘 Buttons — bot image + one button per category (phone, WhatsApp Web &amp; groups)</option>
           <option value="select">📋 Select list — bot image, then an “Open menu” list (best in private chats)</option>
-          <option value="catalog">🛍 Catalog — product-style image card with the full menu (may not show on every WhatsApp)</option>
         </select>
         <div class="note">Used when “Button menus” is on. If a style does not show on your WhatsApp, switch to the other one.</div>
       </section>
@@ -238,7 +239,7 @@ function player(sel,src){
   if(src)el.src=src;else{el.pause();el.removeAttribute('src');el.load();}
 }
 function fill(s){
-  F.forEach(k=>$('#'+k).value=s[k]||'');$('#callReject').checked=!!s.callReject;$('#alwaysOnline').checked=!!s.alwaysOnline;$('#buttons').checked=!!s.buttons;$('#antidelete').checked=!!s.antidelete;$('#viewOnce').checked=!!s.viewOnce;$('#statusView').checked=!!s.statusView;$('#channelReact').checked=!!s.channelReact;$('#sinhala').checked=!!s.sinhala;$('#statusReact').checked=!!s.statusReact;$('#statusSend').checked=!!s.statusSend;$('#autoRead').checked=!!s.autoRead;
+  F.forEach(k=>$('#'+k).value=s[k]||'');$('#callReject').checked=!!s.callReject;$('#alwaysOnline').checked=!!s.alwaysOnline;$('#buttons').checked=!!s.buttons;$('#antidelete').checked=!!s.antidelete;$('#viewOnce').checked=!!s.viewOnce;$('#statusView').checked=!!s.statusView;$('#channelReact').checked=!!s.channelReact;$('#sinhala').checked=!!s.sinhala;$('#menuCatalog').checked=!!s.menuCatalog;$('#statusReact').checked=!!s.statusReact;$('#statusSend').checked=!!s.statusSend;$('#autoRead').checked=!!s.autoRead;
   $('#sessNum').textContent=s.sessionOwner?'+'+s.sessionOwner:'not linked yet';prev();
 }
 let autoData={replies:{},jobs:[]};
@@ -276,7 +277,7 @@ async function load(){
   }catch(e){sessionStorage.removeItem(KEY);$('#lmsg').textContent=e.message;}
 }
 async function save(){
-  const b={};F.forEach(k=>b[k]=$('#'+k).value);b.callReject=$('#callReject').checked;b.alwaysOnline=$('#alwaysOnline').checked;b.buttons=$('#buttons').checked;b.antidelete=$('#antidelete').checked;b.viewOnce=$('#viewOnce').checked;b.statusView=$('#statusView').checked;b.channelReact=$('#channelReact').checked;b.sinhala=$('#sinhala').checked;b.statusReact=$('#statusReact').checked;b.statusSend=$('#statusSend').checked;b.autoRead=$('#autoRead').checked;
+  const b={};F.forEach(k=>b[k]=$('#'+k).value);b.callReject=$('#callReject').checked;b.alwaysOnline=$('#alwaysOnline').checked;b.buttons=$('#buttons').checked;b.antidelete=$('#antidelete').checked;b.viewOnce=$('#viewOnce').checked;b.statusView=$('#statusView').checked;b.channelReact=$('#channelReact').checked;b.sinhala=$('#sinhala').checked;b.menuCatalog=$('#menuCatalog').checked;b.statusReact=$('#statusReact').checked;b.statusSend=$('#statusSend').checked;b.autoRead=$('#autoRead').checked;
   try{fill(await sapi('/api/settings'+Q,{method:'POST',body:JSON.stringify(b)}));toast('✅ Settings saved');window.clean();}
   catch(e){toast(e.message,'err');}
 }

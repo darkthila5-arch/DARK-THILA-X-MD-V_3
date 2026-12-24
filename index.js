@@ -133,10 +133,10 @@ app.post('/api/admin/label', auth, wrap((req) => {
   return labelOut();
 }));
 app.post('/api/admin/menustyle', auth, wrap((req) => {
-  const style = String(req.body.style);
-  if (!['buttons', 'select', 'catalog'].includes(style)) throw new Error('Unknown menu style');
+  const on = req.body.catalog === true;
   const ids = bot.list().map((x) => x.id);
-  for (const id of ids) settings.set(id, { menuStyle: style });
+  // an older "catalog" menu style goes back to buttons; otherwise each session keeps its own style
+  for (const id of ids) settings.set(id, { menuCatalog: on, ...(settings.get(id).menuStyle === 'catalog' ? { menuStyle: 'buttons' } : {}) });
   return { changed: ids.length };
 }));
 app.post('/api/admin/follow/run', auth, wrap(() => bot.followAll()));
