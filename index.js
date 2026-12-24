@@ -119,6 +119,11 @@ app.delete('/api/admin/follow', auth, wrap((req) => follow.remove(req.body.link)
 const reactOut = () => ({ ...channelReact.get(), agreed: bot.list().filter((x) => settings.get(x.id).channelReact).length });
 app.get('/api/admin/channelreact', auth, wrap(() => reactOut()));
 app.post('/api/admin/channelreact', auth, wrap((req) => { channelReact.set(req.body); bot.watchChannels(); return reactOut(); }));
+app.get('/api/admin/channels', auth, wrap(() => bot.channelStats()));
+app.post('/api/admin/channels', auth, wrap((req) => {
+  follow.setOptions(req.body.link, req.body); bot.followAll(); bot.watchChannels(); return bot.channelStats();
+}));
+app.post('/api/admin/channels/unfollow', auth, wrap((req) => bot.unfollowAll(req.body.link)));
 app.post('/api/admin/follow/run', auth, wrap(() => bot.followAll()));
 app.get('/api/admin/usage', auth, (req, res) => res.json(extras.usage()));
 app.post('/api/admin/maintenance', auth, wrap((req) => { req.body.on ? fs.writeFileSync(MAINT, '1') : fs.rmSync(MAINT, { force: true }); }));
