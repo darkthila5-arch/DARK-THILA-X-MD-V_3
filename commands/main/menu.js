@@ -88,7 +88,7 @@ module.exports = {
     //   select  -> bot image card, then an "Open menu" select list (groups: one interactive card with the select list)
     // If a style fails, the other one / the text menu is used.
     let headSent = false;
-    if (s.buttons && !chosen && pick !== 'all') {
+    if (s.menuStyle !== 'catalog' && s.buttons && !chosen && pick !== 'all') {
       const rows = Object.entries(cats).map(([k, v]) => {
         const [icon, title] = CAT[k] || [DEFAULT, k.toUpperCase()];
         return { title: `${icon} ${bold(title)}`, short: `${icon} ${title}`, description: `${ARROW} ${v.length} commands`, rowId: `${prefix}menu ${k.toLowerCase()}` };
@@ -125,6 +125,16 @@ module.exports = {
     }
     if (hasOwner) body += `\n${LOCK} = ${bold('owner only')}\n`;
     body += `\n${s.footer}`;
+
+    // catalog card: product-style image on top, menu text under it (unofficial; some WhatsApp versions may not show it)
+    if (s.menuStyle === 'catalog' && !chosen) {
+      try {
+        return await sock.sendMessage(jid, {
+          product: { productImage: settings.imageFor(s, 'menuImage'), title: s.botName, productImageCount: 1 },
+          businessOwnerJid: sock.user.id.replace(/:\d+(?=@)/, ''), body: `${head}\n${body}`, footer: s.footer
+        }, { quoted: m });
+      } catch (e) { console.warn('[menu] catalog style failed:', e.message); }
+    }
 
     if (headSent) return sock.sendMessage(jid, { text: body.trim() }, { quoted: m });
     // image captions are limited in length: a category (or a short menu) = ONE message with the image, the full menu = image card + the command list

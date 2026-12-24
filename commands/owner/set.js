@@ -55,7 +55,7 @@ module.exports = {
       return reply(`✅ ${key} ${on(value) ? 'ON' : 'OFF'}`);
     }
     if (key === 'menustyle') {
-      if (!/^(buttons|select)$/i.test(value)) return reply(`Usage: ${prefix}set menustyle buttons | select`);
+      if (!/^(buttons|select|catalog)$/i.test(value)) return reply(`Usage: ${prefix}set menustyle buttons | select | catalog`);
       settings.set(id, { menuStyle: value.toLowerCase() });
       return reply(`✅ Menu style: ${value.toLowerCase()}`);
     }

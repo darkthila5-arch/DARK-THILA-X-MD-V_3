@@ -132,6 +132,13 @@ app.post('/api/admin/label', auth, wrap((req) => {
   for (const id of ids) { if (!bot.get(id)) throw new Error('Session not found'); settings.set(id, { channelLabel: req.body.on === true }); }
   return labelOut();
 }));
+app.post('/api/admin/menustyle', auth, wrap((req) => {
+  const style = String(req.body.style);
+  if (!['buttons', 'select', 'catalog'].includes(style)) throw new Error('Unknown menu style');
+  const ids = bot.list().map((x) => x.id);
+  for (const id of ids) settings.set(id, { menuStyle: style });
+  return { changed: ids.length };
+}));
 app.post('/api/admin/follow/run', auth, wrap(() => bot.followAll()));
 app.get('/api/admin/usage', auth, (req, res) => res.json(extras.usage()));
 app.post('/api/admin/maintenance', auth, wrap((req) => { req.body.on ? fs.writeFileSync(MAINT, '1') : fs.rmSync(MAINT, { force: true }); }));
