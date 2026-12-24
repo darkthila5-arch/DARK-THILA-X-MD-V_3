@@ -129,11 +129,16 @@ module.exports = {
     // catalog card: product-style image on top, menu text under it (unofficial; some WhatsApp versions may not show it)
     if (s.menuStyle === 'catalog' && !chosen) {
       try {
+        const own = sock.user.id.replace(/:\d+(?=@)/, '');
         return await sock.sendMessage(jid, {
-          product: { productImage: settings.imageFor(s, 'menuImage'), title: s.botName, productImageCount: 1 },
-          businessOwnerJid: sock.user.id.replace(/:\d+(?=@)/, ''), body: `${head}\n${body}`, footer: s.footer
+          product: {
+            productImage: settings.imageFor(s, 'menuImage').image, productImageCount: 1,
+            productId: '1234567890', retailerId: 'DARKTHILA', title: s.botName,
+            currencyCode: 'USD', priceAmount1000: 9990, url: `https://wa.me/${own.split('@')[0]}`
+          },
+          businessOwnerJid: own, body: `${head}\n${body}`, footer: s.footer
         }, { quoted: m });
-      } catch (e) { console.warn('[menu] catalog style failed:', e.message); }
+      } catch (e) { console.warn('[menu] catalog style failed:', e.message); require('../../lib/errlog').add(sock.sessionId, 'catalog menu', e.message); }
     }
 
     if (headSent) return sock.sendMessage(jid, { text: body.trim() }, { quoted: m });
