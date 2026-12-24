@@ -16,6 +16,7 @@ const serverInfo = require('./lib/serverinfo');
 const stats = require('./lib/stats');
 const follow = require('./lib/follow');
 const adminCmds = require('./lib/admincmds');
+const premium = require('./lib/premium');
 loader.load();
 const bot = require('./lib/bot');
 
@@ -141,7 +142,22 @@ app.post('/api/sessions/:id/rename', auth, wrap((req) => bot.rename(req.params.i
 app.post('/api/sessions/:id/password', auth, wrap((req) => bot.issuePassword(req.params.id)));
 app.post('/api/sessions/:id/restart', auth, wrap((req) => bot.restart(req.params.id)));
 app.post('/api/sessions/:id/unlink', auth, wrap((req) => bot.unlink(req.params.id)));
-app.delete('/api/sessions/:id', auth, wrap(async (req) => { await bot.remove(req.params.id); adminCmds.forget(req.params.id); }));
+app.delete('/api/sessions/:id', auth, wrap(async (req) => { await bot.remove(req.params.id); adminCmds.forget(req.params.id); premium.forget(req.params.id); }));
+
+// admin: premium plans
+const premiumOut = () => ({ cmds: premium.cmds(), free: premium.FREE, sessions: bot.list().map((x) => ({ id: x.id, label: x.label, number: x.number, ...premium.plan(x.id) })) });
+app.get('/api/admin/premium', auth, wrap(() => premiumOut()));
+app.post('/api/admin/premium/session', auth, wrap((req) => {
+  const id = String(req.body.s || '');
+  if (!bot.get(id)) throw new Error('Session not found');
+  premium.give(id, Number(req.body.days));
+  return premiumOut();
+}));
+app.post('/api/admin/premium/cmd', auth, wrap((req) => {
+  if (!loader.list().some((c) => c.name === req.body.name)) throw new Error('Unknown command');
+  premium.setCmd(req.body.name, req.body.on === true);
+  return premiumOut();
+}));
 
 // admin: switch commands on/off for one session or for all (no session password needed)
 const scopeOf = (v) => {
@@ -170,6 +186,7 @@ app.get('/api/sessions/:id/qr', auth, wrap(async (req) => {
 const settingsOut = (id, extra) => ({
   ...settings.get(id), ...extra,
   adminOff: adminCmds.blocked(id),
+  premium: premium.plan(id), premiumCmds: premium.cmds(),
   sessionId: id, sessionLabel: bot.get(id).label, sessionOwner: bot.get(id).number || ''
 });
 // auto replies + scheduled messages (same data as .autoreply and .schedule)

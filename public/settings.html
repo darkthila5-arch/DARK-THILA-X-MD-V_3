@@ -249,10 +249,10 @@ async function autoDo(body,clear=[]){
   try{drawAuto(await sapi('/api/auto'+Q,{method:'POST',body:JSON.stringify(body)}));clear.forEach(id=>$('#'+id).value='');toast('✅ Done');}
   catch(e){toast(e.message,'err');}
 }
-let cmds=[],off=new Set(),locked=new Set();
+let cmds=[],off=new Set(),locked=new Set(),paid=new Set();
 function drawCmds(){
   const q=$('#cq').value.toLowerCase();
-  $('#cList').innerHTML=cmds.filter(c=>c.name.includes(q)).map(c=>`<div class="row"><div><b>.${esc(c.name)}</b><p>${locked.has(c.name)?'🔒 Switched off by admin. ':''}${esc(c.desc||'')}</p></div><label class="switch" style="margin:0"><input type="checkbox" ${off.has(c.name)||locked.has(c.name)?'':'checked'} ${locked.has(c.name)?'disabled':''} onchange="toggleCmd('${esc(c.name)}',this.checked)"><i></i></label></div>`).join('');
+  $('#cList').innerHTML=cmds.filter(c=>c.name.includes(q)).map(c=>`<div class="row"><div><b>.${esc(c.name)}</b><p>${locked.has(c.name)?'🔒 Switched off by admin. ':''}${paid.has(c.name)?'⭐ Needs premium. ':''}${esc(c.desc||'')}</p></div><label class="switch" style="margin:0"><input type="checkbox" ${off.has(c.name)||locked.has(c.name)?'':'checked'} ${locked.has(c.name)?'disabled':''} onchange="toggleCmd('${esc(c.name)}',this.checked)"><i></i></label></div>`).join('');
 }
 let cmdSave=Promise.resolve();   // one save at a time, so quick taps cannot overwrite each other
 function toggleCmd(n,on){
@@ -264,7 +264,7 @@ async function load(){
   try{
     const st=await sapi('/api/settings'+Q);
     fill(st);
-    off=new Set(st.disabledCmds||[]);locked=new Set(st.adminOff||[]);api('/api/commands').then(c=>{cmds=c;drawCmds();}).catch(e=>toast(e.message,'err'));
+    off=new Set(st.disabledCmds||[]);locked=new Set(st.adminOff||[]);paid=new Set(st.premium&&st.premium.active?[]:st.premiumCmds||[]);api('/api/commands').then(c=>{cmds=c;drawCmds();}).catch(e=>toast(e.message,'err'));
     sapi('/api/auto'+Q).then(drawAuto).catch(e=>toast(e.message,'err'));
     $('#login').classList.add('hide');$('#panel').classList.remove('hide');
     setBrand(st.botName);
