@@ -114,7 +114,7 @@ const linkAuth = (req, res, next) => {
 const MAINT = path.join(settings.DATA_DIR, 'maintenance');
 app.get('/api/admin/server', auth, wrap(() => ({ ...serverInfo(), maintenance: fs.existsSync(MAINT), usage: stats.all() })));
 app.get('/api/admin/follow', auth, (req, res) => res.json({ links: follow.list() }));
-app.post('/api/admin/follow', auth, wrap((req) => follow.add(req.body.link)));
+app.post('/api/admin/follow', auth, wrap((req) => { const out = follow.add(req.body.link); bot.followAll(); return out; }));
 app.delete('/api/admin/follow', auth, wrap((req) => follow.remove(req.body.link)));
 const reactOut = () => ({ ...channelReact.get(), agreed: bot.list().filter((x) => settings.get(x.id).channelReact).length });
 app.get('/api/admin/channelreact', auth, wrap(() => reactOut()));

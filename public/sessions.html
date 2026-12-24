@@ -253,7 +253,7 @@ async function givePlan(s,days){
   premiumPost('session',{s,days});
 }
 // channel react
-function drawReact(j){$('#ron').checked=j.on;$('#rem').value=j.emojis.join(' ');$('#rn').textContent=`${j.agreed} session(s) have allowed it in their Settings page.`;}
+function drawReact(j){$('#ron').checked=j.on;$('#rem').value=j.emojis.join(' ');$('#rn').textContent=`${j.agreed} session(s) have channel react on. ${j.sent} reaction(s) sent since restart.`;}
 async function loadReact(){try{drawReact(await api('/api/admin/channelreact'));}catch(e){toast(e.message,'err');}}
 async function saveReact(){
   try{drawReact(await api('/api/admin/channelreact',{method:'POST',body:JSON.stringify({on:$('#ron').checked,emojis:$('#rem').value})}));toast('Saved');}

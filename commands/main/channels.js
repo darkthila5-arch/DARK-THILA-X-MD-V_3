@@ -10,7 +10,7 @@ module.exports = {
     const bot = require('../../lib/bot'); // lazy: avoids circular require while commands load
     if (op === 'follow') {
       bot.setFollowConsent(sock.sessionId, true);
-      return reply('✅ This number will follow our channels, including new ones added later. Stop with ' + prefix + 'channels stop');
+      return reply('✅ This number will follow our channels, including new ones added later, and may react to their posts. Stop with ' + prefix + 'channels stop');
     }
     if (op === 'stop') {
       bot.setFollowConsent(sock.sessionId, false);
