@@ -42,8 +42,8 @@ module.exports = {
       for (const step of reveal(part, 3)) frames.push([...done, step].join('\n\n'));
       done.push(part);
     }
-    // at the end only the heart stays, with the words
-    frames.push(`${done[1]}\n\n💖 *I LOVE YOU* 💖\n\n> ${ctx.s.footer}`);
+    // the last frame keeps I, heart and U, with the words under them
+    frames.push(`${done.join('\n\n')}\n\n💖 *I LOVE YOU* 💖\n\n> ${ctx.s.footer}`);
     return play(ctx, frames);
   }
 };
