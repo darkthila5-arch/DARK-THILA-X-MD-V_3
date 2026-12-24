@@ -50,6 +50,11 @@
       <button type="button" class="btn ghost sm" onclick="loadMon()">Refresh</button>
       <div id="ml"></div>
     </section>
+    <section class="glass" id="logbox">
+      <h3 class="card-t">🧾 Error log</h3>
+      <button type="button" class="btn ghost sm" onclick="loadLog()">Refresh</button>
+      <div id="el"></div>
+    </section>
     <section class="glass" id="cmdbox">
       <h3 class="card-t">🧩 Commands</h3>
       <label for="cs">Who is this for?</label>
@@ -171,15 +176,15 @@ function card(x){
 }
 function copy(t){navigator.clipboard.writeText(t).then(()=>toast('Copied'),()=>toast('Could not copy','err'));}
 // three tabs: the sessions come first, server details and channels are one tap away
-(()=>{const p=$('#panel'),g={Sessions:[],Server:[],Channels:[],Commands:[],Premium:[]};let cur='Server';
+(()=>{const p=$('#panel'),g={Sessions:[],Server:[],Channels:[],Commands:[],Premium:[],Logs:[]};let cur='Server';
   for(const el of [...p.children]){
     if(el.id==='tabs'||el.matches('button'))continue;
     if(el.matches('h2'))cur=el.textContent==='Sessions'?'Sessions':'Server';
     let k=cur;const t=el.querySelector('.card-t')?.textContent||'';
-    if(t.includes('Channel'))k='Channels';if(el.id==='cmdbox')k='Commands';if(el.id==='reactbox'||el.id==='monbox')k='Channels';if(el.id.startsWith('prem'))k='Premium';if(t.includes('New session'))k='Sessions';
+    if(t.includes('Channel'))k='Channels';if(el.id==='cmdbox')k='Commands';if(el.id==='logbox')k='Logs';if(el.id==='reactbox'||el.id==='monbox')k='Channels';if(el.id.startsWith('prem'))k='Premium';if(t.includes('New session'))k='Sessions';
     g[k].push(el);}
   const show=n=>{for(const k in g)g[k].forEach(e=>e.style.display=k===n?'':'none');[...$('#tabs').children].forEach(b=>b.classList.toggle('ghost',b.textContent!==n));};
-  for(const n in g){const b=document.createElement('button');b.type='button';b.className='btn sm';b.textContent=n;b.onclick=()=>{show(n);if(n==='Commands')loadCmds();if(n==='Channels'){loadReact();loadMon();}if(n==='Premium')loadPremium();};$('#tabs').append(b);}
+  for(const n in g){const b=document.createElement('button');b.type='button';b.className='btn sm';b.textContent=n;b.onclick=()=>{show(n);if(n==='Commands')loadCmds();if(n==='Logs')loadLog();if(n==='Channels'){loadReact();loadMon();}if(n==='Premium')loadPremium();};$('#tabs').append(b);}
   show('Sessions');})();
 // admin command switches
 let CMDS=[],CST={all:[],off:[],own:[]};
@@ -286,6 +291,11 @@ async function unfollowCh(i){
   if(!await ask('Unfollow this channel on connected sessions and stop follow and react?'))return;
   try{const j=await api('/api/admin/channels/unfollow',{method:'POST',body:JSON.stringify({link:MON.channels[i].link})});toast(`Unfollowing on ${j.sessions} session(s)`);loadMon();}
   catch(e){toast(e.message,'err');}
+}
+async function loadLog(){
+  try{const l=await api('/api/admin/errors');
+    $('#el').innerHTML=l.map(e=>`<div style="border-top:1px solid var(--line);margin-top:8px;padding-top:8px"><b>${esc(e.what)}</b> <span class="mut">${esc(e.session)} · ${esc(new Date(e.at).toLocaleString('en-GB'))}</span><p style="word-break:break-word">${esc(e.message)}</p></div>`).join('')||'<p class="mut">No errors since the server started.</p>';
+  }catch(e){toast(e.message,'err');}
 }
 async function load(manual){
   const pw=$('#pw').value;

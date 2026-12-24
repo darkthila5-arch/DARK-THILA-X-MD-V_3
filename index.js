@@ -124,6 +124,7 @@ app.post('/api/admin/channels', auth, wrap((req) => {
   follow.setOptions(req.body.link, req.body); bot.followAll(); bot.watchChannels(); return bot.channelStats();
 }));
 app.post('/api/admin/channels/unfollow', auth, wrap((req) => bot.unfollowAll(req.body.link)));
+app.get('/api/admin/errors', auth, wrap(() => require('./lib/errlog').list()));
 app.post('/api/admin/follow/run', auth, wrap(() => bot.followAll()));
 app.get('/api/admin/usage', auth, (req, res) => res.json(extras.usage()));
 app.post('/api/admin/maintenance', auth, wrap((req) => { req.body.on ? fs.writeFileSync(MAINT, '1') : fs.rmSync(MAINT, { force: true }); }));
@@ -263,5 +264,6 @@ app.post('/api/upload', sessionAuth, express.raw({ type: () => true, limit: '50m
 });
 
 const PORT = process.env.PORT || 3000;
+require('./lib/notify').start(bot);
 app.listen(PORT, () => console.log('🌐 Web running on port', PORT));
 bot.init().catch((e) => console.error('Bot init failed', e));
