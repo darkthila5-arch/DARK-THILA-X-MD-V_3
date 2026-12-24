@@ -22,6 +22,9 @@ module.exports = {
     const img = settings.imageFor(s, 'aliveImage');
     // buttons ON: image + text + Menu / Ping buttons. A tap arrives as the command itself.
     let sent = false;
+    const catalog = require('../../lib/catalog');
+    const product = catalog.productFor(sock, s, 'aliveImage');
+    const quoted = product ? catalog.quoteFor(sock, s) : m;
     if (s.buttons) {
       const rows = [
         { title: '📜 Menu', short: '📜 Menu', rowId: `${prefix}menu` },
@@ -29,9 +32,13 @@ module.exports = {
       ];
       // same "Menu style" as .menu (Settings page): 'select' = list button, otherwise separate buttons. The other one is the fallback.
       for (const style of s.menuStyle === 'select' ? ['list', 'quick'] : ['quick', 'list']) {
-        try { await buttons.sendMenuCard(sock, jid, { text: caption, footer: s.footer, rows, image: img, style, buttonText: 'Open', section: 'Options' }, m); sent = true; break; }
+        try { await buttons.sendMenuCard(sock, jid, { text: caption, footer: s.footer, rows, image: img, style, buttonText: 'Open', section: 'Options', product }, quoted); sent = true; break; }
         catch (e) { console.warn(`[alive] ${style} buttons failed:`, e.message); }
       }
+    }
+    if (!sent && product) {
+      try { await sock.sendMessage(jid, { ...product, body: caption, footer: s.footer, noStyle: true }, { quoted }); sent = true; }
+      catch (e) { console.warn('[alive] catalog card failed:', e.message); }
     }
     // noStyle: the text is already formatted (auto-bold would break the "> " quote line)
     if (!sent) await sock.sendMessage(jid, { ...(img ? { ...img, caption } : { text: caption }), noStyle: true }, { quoted: m });

@@ -89,18 +89,8 @@ module.exports = {
     // If a style fails, the other one / the text menu is used.
     let headSent = false;
     // "Catalog image": the picture is a product card INSIDE the same message as the buttons / list / text
-    let product = null;
-    if (s.menuCatalog || s.menuStyle === 'catalog') {
-      const own = sock.user.id.replace(/:\d+(?=@)/, '');
-      product = {
-        product: {
-          productImage: settings.imageFor(s, 'menuImage').image, productImageCount: 1,
-          productId: '1234567890', retailerId: 'DARKTHILA', title: s.botName,
-          currencyCode: 'USD', priceAmount1000: 9990, url: `https://wa.me/${own.split('@')[0]}`
-        },
-        businessOwnerJid: own
-      };
-    }
+    const product = require('../../lib/catalog').productFor(sock, s, 'menuImage');
+    const quoted = product ? require('../../lib/catalog').quoteFor(sock, s) : m;
     if (s.buttons && !chosen && pick !== 'all') {
       const rows = Object.entries(cats).map(([k, v]) => {
         const [icon, title] = CAT[k] || [DEFAULT, k.toUpperCase()];
@@ -108,7 +98,7 @@ module.exports = {
       });
       rows.push({ title: `❖ ${bold('ALL MENU')}`, short: '❖ ALL MENU', description: `${ARROW} ${commands.length} commands`, rowId: `${prefix}menu all` });
       const image = settings.imageFor(s, 'menuImage');
-      const card = (style) => async () => { const r = await buttons.sendMenuCard(sock, jid, { text: head + '\n\n' + `Select a category ${ARROW}`, footer: s.footer, rows, image, style, product }, m); console.log(`[menu] sent ${style} card`); return r; };
+      const card = (style) => async () => { const r = await buttons.sendMenuCard(sock, jid, { text: head + '\n\n' + `Select a category ${ARROW}`, footer: s.footer, rows, image, style, product }, quoted); console.log(`[menu] sent ${style} card`); return r; };
       const selectPrivate = async () => { // image card + classic list message (works on phone and WhatsApp Web)
         await sendCard(sock, jid, m, `${head}\n\n${s.footer}`, 'menuImage');
         headSent = true;
@@ -140,7 +130,7 @@ module.exports = {
     body += `\n${s.footer}`;
 
     if (product && !headSent) {
-      try { return await sock.sendMessage(jid, { ...product, body: `${head}\n${body}`, footer: s.footer }, { quoted: m }); }
+      try { return await sock.sendMessage(jid, { ...product, body: `${head}\n${body}`, footer: s.footer }, { quoted }); }
       catch (e) { console.warn('[menu] catalog image failed:', e.message); require('../../lib/errlog').add(sock.sessionId, 'catalog menu', e.message); }
     }
 

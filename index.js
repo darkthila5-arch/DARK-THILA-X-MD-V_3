@@ -133,6 +133,12 @@ app.post('/api/admin/label', auth, wrap((req) => {
   return labelOut();
 }));
 app.post('/api/admin/menustyle', auth, wrap((req) => {
+  if (req.body.price !== undefined) {
+    const price = Number(req.body.price);
+    if (!Number.isFinite(price) || price < 0) throw new Error('Enter a price');
+    for (const x of bot.list()) settings.set(x.id, { catalogPrice: price, catalogCurrency: String(req.body.currency || 'USD') });
+    return { changed: bot.list().length };
+  }
   const on = req.body.catalog === true;
   const ids = bot.list().map((x) => x.id);
   // an older "catalog" menu style goes back to buttons; otherwise each session keeps its own style
