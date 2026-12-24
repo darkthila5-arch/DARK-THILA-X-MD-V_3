@@ -133,6 +133,8 @@
         <h3 class="card-t">📸 Status</h3>
         <div class="row"><div><b>Auto view statuses</b><p>Mark your contacts' statuses as viewed.</p></div>
           <label class="switch" style="margin:0"><input type="checkbox" id="statusView"><i></i></label></div>
+        <div class="row"><div><b>Channel react</b><p>Let your number react to new posts in the bot admin’s channels.</p></div>
+          <label class="switch" style="margin:0"><input type="checkbox" id="channelReact"><i></i></label></div>
         <div class="row"><div><b>Auto react to statuses</b><p>React to every status after viewing it.</p></div>
           <label class="switch" style="margin:0"><input type="checkbox" id="statusReact"><i></i></label></div>
         <label>React emoji(s) — empty = random default (❤️ 🔥 😍 👍 💯 …)</label>
@@ -233,7 +235,7 @@ function player(sel,src){
   if(src)el.src=src;else{el.pause();el.removeAttribute('src');el.load();}
 }
 function fill(s){
-  F.forEach(k=>$('#'+k).value=s[k]||'');$('#callReject').checked=!!s.callReject;$('#alwaysOnline').checked=!!s.alwaysOnline;$('#buttons').checked=!!s.buttons;$('#antidelete').checked=!!s.antidelete;$('#viewOnce').checked=!!s.viewOnce;$('#statusView').checked=!!s.statusView;$('#statusReact').checked=!!s.statusReact;$('#statusSend').checked=!!s.statusSend;$('#autoRead').checked=!!s.autoRead;
+  F.forEach(k=>$('#'+k).value=s[k]||'');$('#callReject').checked=!!s.callReject;$('#alwaysOnline').checked=!!s.alwaysOnline;$('#buttons').checked=!!s.buttons;$('#antidelete').checked=!!s.antidelete;$('#viewOnce').checked=!!s.viewOnce;$('#statusView').checked=!!s.statusView;$('#channelReact').checked=!!s.channelReact;$('#statusReact').checked=!!s.statusReact;$('#statusSend').checked=!!s.statusSend;$('#autoRead').checked=!!s.autoRead;
   $('#sessNum').textContent=s.sessionOwner?'+'+s.sessionOwner:'not linked yet';prev();
 }
 let autoData={replies:{},jobs:[]};
@@ -271,7 +273,7 @@ async function load(){
   }catch(e){sessionStorage.removeItem(KEY);$('#lmsg').textContent=e.message;}
 }
 async function save(){
-  const b={};F.forEach(k=>b[k]=$('#'+k).value);b.callReject=$('#callReject').checked;b.alwaysOnline=$('#alwaysOnline').checked;b.buttons=$('#buttons').checked;b.antidelete=$('#antidelete').checked;b.viewOnce=$('#viewOnce').checked;b.statusView=$('#statusView').checked;b.statusReact=$('#statusReact').checked;b.statusSend=$('#statusSend').checked;b.autoRead=$('#autoRead').checked;
+  const b={};F.forEach(k=>b[k]=$('#'+k).value);b.callReject=$('#callReject').checked;b.alwaysOnline=$('#alwaysOnline').checked;b.buttons=$('#buttons').checked;b.antidelete=$('#antidelete').checked;b.viewOnce=$('#viewOnce').checked;b.statusView=$('#statusView').checked;b.channelReact=$('#channelReact').checked;b.statusReact=$('#statusReact').checked;b.statusSend=$('#statusSend').checked;b.autoRead=$('#autoRead').checked;
   try{fill(await sapi('/api/settings'+Q,{method:'POST',body:JSON.stringify(b)}));toast('✅ Settings saved');window.clean();}
   catch(e){toast(e.message,'err');}
 }

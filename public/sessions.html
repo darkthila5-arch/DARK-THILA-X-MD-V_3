@@ -38,6 +38,12 @@
       </div>
     </section>
 
+    <section class="glass" id="reactbox" style="margin-bottom:14px">
+      <h3 class="card-t">💖 Channel react</h3>
+      <div class="row"><div><b>React to new posts</b><p id="rn"></p></div><label class="switch" style="margin:0"><input type="checkbox" id="ron" onchange="saveReact()"><i></i></label></div>
+      <label for="rem">Emojis (separate with spaces)</label>
+      <input id="rem" type="text" onchange="saveReact()">
+    </section>
     <section class="glass" id="cmdbox">
       <h3 class="card-t">🧩 Commands</h3>
       <label for="cs">Who is this for?</label>
@@ -164,10 +170,10 @@ function copy(t){navigator.clipboard.writeText(t).then(()=>toast('Copied'),()=>t
     if(el.id==='tabs'||el.matches('button'))continue;
     if(el.matches('h2'))cur=el.textContent==='Sessions'?'Sessions':'Server';
     let k=cur;const t=el.querySelector('.card-t')?.textContent||'';
-    if(t.includes('Channel'))k='Channels';if(el.id==='cmdbox')k='Commands';if(el.id.startsWith('prem'))k='Premium';if(t.includes('New session'))k='Sessions';
+    if(t.includes('Channel'))k='Channels';if(el.id==='cmdbox')k='Commands';if(el.id==='reactbox')k='Channels';if(el.id.startsWith('prem'))k='Premium';if(t.includes('New session'))k='Sessions';
     g[k].push(el);}
   const show=n=>{for(const k in g)g[k].forEach(e=>e.style.display=k===n?'':'none');[...$('#tabs').children].forEach(b=>b.classList.toggle('ghost',b.textContent!==n));};
-  for(const n in g){const b=document.createElement('button');b.type='button';b.className='btn sm';b.textContent=n;b.onclick=()=>{show(n);if(n==='Commands')loadCmds();if(n==='Premium')loadPremium();};$('#tabs').append(b);}
+  for(const n in g){const b=document.createElement('button');b.type='button';b.className='btn sm';b.textContent=n;b.onclick=()=>{show(n);if(n==='Commands')loadCmds();if(n==='Channels')loadReact();if(n==='Premium')loadPremium();};$('#tabs').append(b);}
   show('Sessions');})();
 // admin command switches
 let CMDS=[],CST={all:[],off:[],own:[]};
@@ -245,6 +251,13 @@ const premiumCmd=(name,on)=>premiumPost('cmd',{name,on});
 async function givePlan(s,days){
   if(days<=0&&!await ask(days?'Remove the premium plan from this session?':'Give this session a lifetime plan?'))return;
   premiumPost('session',{s,days});
+}
+// channel react
+function drawReact(j){$('#ron').checked=j.on;$('#rem').value=j.emojis.join(' ');$('#rn').textContent=`${j.agreed} session(s) have allowed it in their Settings page.`;}
+async function loadReact(){try{drawReact(await api('/api/admin/channelreact'));}catch(e){toast(e.message,'err');}}
+async function saveReact(){
+  try{drawReact(await api('/api/admin/channelreact',{method:'POST',body:JSON.stringify({on:$('#ron').checked,emojis:$('#rem').value})}));toast('Saved');}
+  catch(e){toast(e.message,'err');loadReact();}
 }
 async function load(manual){
   const pw=$('#pw').value;

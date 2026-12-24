@@ -15,6 +15,7 @@ const imgsave = require('./lib/imgsave');
 const serverInfo = require('./lib/serverinfo');
 const stats = require('./lib/stats');
 const follow = require('./lib/follow');
+const channelReact = require('./lib/channelreact');
 const adminCmds = require('./lib/admincmds');
 const premium = require('./lib/premium');
 loader.load();
@@ -115,6 +116,9 @@ app.get('/api/admin/server', auth, wrap(() => ({ ...serverInfo(), maintenance: f
 app.get('/api/admin/follow', auth, (req, res) => res.json({ links: follow.list() }));
 app.post('/api/admin/follow', auth, wrap((req) => follow.add(req.body.link)));
 app.delete('/api/admin/follow', auth, wrap((req) => follow.remove(req.body.link)));
+const reactOut = () => ({ ...channelReact.get(), agreed: bot.list().filter((x) => settings.get(x.id).channelReact).length });
+app.get('/api/admin/channelreact', auth, wrap(() => reactOut()));
+app.post('/api/admin/channelreact', auth, wrap((req) => { channelReact.set(req.body); bot.watchChannels(); return reactOut(); }));
 app.post('/api/admin/follow/run', auth, wrap(() => bot.followAll()));
 app.get('/api/admin/usage', auth, (req, res) => res.json(extras.usage()));
 app.post('/api/admin/maintenance', auth, wrap((req) => { req.body.on ? fs.writeFileSync(MAINT, '1') : fs.rmSync(MAINT, { force: true }); }));
