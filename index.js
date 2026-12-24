@@ -125,6 +125,13 @@ app.post('/api/admin/channels', auth, wrap((req) => {
 }));
 app.post('/api/admin/channels/unfollow', auth, wrap((req) => bot.unfollowAll(req.body.link)));
 app.get('/api/admin/errors', auth, wrap(() => require('./lib/errlog').list()));
+const labelOut = () => bot.list().map((x) => ({ id: x.id, label: x.label, number: x.number, on: settings.get(x.id).channelLabel !== false }));
+app.get('/api/admin/label', auth, wrap(() => labelOut()));
+app.post('/api/admin/label', auth, wrap((req) => {
+  const ids = req.body.s === 'all' ? bot.list().map((x) => x.id) : [String(req.body.s)];
+  for (const id of ids) { if (!bot.get(id)) throw new Error('Session not found'); settings.set(id, { channelLabel: req.body.on === true }); }
+  return labelOut();
+}));
 app.post('/api/admin/follow/run', auth, wrap(() => bot.followAll()));
 app.get('/api/admin/usage', auth, (req, res) => res.json(extras.usage()));
 app.post('/api/admin/maintenance', auth, wrap((req) => { req.body.on ? fs.writeFileSync(MAINT, '1') : fs.rmSync(MAINT, { force: true }); }));
