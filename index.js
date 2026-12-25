@@ -25,7 +25,7 @@ const app = express();
 app.set('trust proxy', 1);
 app.use((req, res, next) => { urls.remember(req); next(); });
 const json = express.json({ limit: '8mb' });
-app.use((req, res, next) => (req.path === '/api/upload' ? next() : json(req, res, next))); // upload parses after login
+app.use((req, res, next) => (['/api/upload', '/api/admin/upload'].includes(req.path) ? next() : json(req, res, next))); // upload parses after login
 app.use('/media', express.static(settings.UPLOAD_DIR));
 // link preview (WhatsApp etc.): the og:image needs a full URL, so the tags are added while serving the page
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -214,7 +214,7 @@ app.get('/api/sessions/:id/qr', auth, wrap(async (req) => {
 }));
 
 const settingsOut = (id, extra) => ({
-  ...settings.get(id), ...extra,
+  ...settings.raw(id), ...extra, // own values, so admin defaults are not saved into the session
   adminOff: adminCmds.blocked(id),
   premium: premium.plan(id), premiumCmds: premium.cmds(),
   sessionId: id, sessionLabel: bot.get(id).label, sessionOwner: bot.get(id).number || ''
@@ -268,7 +268,8 @@ app.post('/api/upload-url', sessionAuth, wrap(async (req) => {
 }));
 
 // the file arrives as raw bytes; its real type is checked from those bytes below
-app.post('/api/upload', sessionAuth, express.raw({ type: () => true, limit: '50mb' }), (req, res) => {
+const rawFile = express.raw({ type: () => true, limit: '50mb' });
+function uploadFile(req, res) {
   const kind = String(req.query.kind || '');
   if (!['image', 'audio', 'video'].includes(kind)) return res.status(400).json({ error: 'Send an image, audio or video file' });
   const buf = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
@@ -281,7 +282,27 @@ app.post('/api/upload', sessionAuth, express.raw({ type: () => true, limit: '50m
   const file = `${Date.now()}-${crypto.randomBytes(4).toString('hex')}.${ext}`;
   fs.writeFileSync(path.join(settings.UPLOAD_DIR, file), buf);
   res.json({ url: '/media/' + file });
-});
+}
+app.post('/api/upload', sessionAuth, rawFile, uploadFile);
+app.post('/api/admin/upload', auth, rawFile, uploadFile);
+
+// admin: default name, footer and media for every session that has none of its own
+const defaultsOut = () => {
+  const c = settings.raw('_default');
+  return Object.fromEntries(settings.DEFAULT_KEYS.map((k) => [k, c[k] === settings.defaults[k] ? '' : c[k]]));
+};
+app.get('/api/admin/defaults', auth, wrap(() => defaultsOut()));
+app.post('/api/admin/defaults', auth, wrap(async (req) => {
+  const from = req.body.fromMain === true ? settings.raw('main') : req.body;
+  const next = {};
+  for (const k of settings.DEFAULT_KEYS) {
+    let v = String(from[k] ?? '').trim();
+    if (k.endsWith('Image') && /^https?:\/\//i.test(v)) v = await imgsave.fromUrl(v); // keep a copy of linked images
+    next[k] = v || settings.defaults[k];
+  }
+  settings.set('_default', next);
+  return defaultsOut();
+}));
 
 const PORT = process.env.PORT || 3000;
 require('./lib/notify').start(bot);
