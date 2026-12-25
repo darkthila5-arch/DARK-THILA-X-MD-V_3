@@ -20,6 +20,6 @@ module.exports = {
       const meta = await sock.groupMetadata(jid);
       admin = meta.participants.some((p) => p.admin && [p.id, p.lid, p.phoneNumber].some((x) => x && mine.includes(digits(x))));
     } catch {}
-    await reply(`✅ *MEMBER TAG SENT*\n\n🏷️ Tag: *${tag}*\n👑 Admin badge: *${admin ? 'Shown' : 'Not shown (make me admin)'}*\n\n_This tag is set for the bot account in this group._`);
+    await reply(`✅ *MEMBER TAG SENT*\n\n🏷️ Tag: *${tag}*\n👑 Bot is group admin: *${admin ? 'Yes' : 'No'}*\n\n_This tag is set for the bot account in this group._`);
   }
 };
