@@ -300,6 +300,7 @@ app.post('/api/admin/defaults', auth, wrap(async (req) => {
     if (k.endsWith('Image') && /^https?:\/\//i.test(v)) v = await imgsave.fromUrl(v); // keep a copy of linked images
     next[k] = v || settings.defaults[k];
   }
+  if (next.aliveVideo) next.aliveVideo = await require('./lib/webvideo')(next.aliveVideo); // so the preview shows a picture
   settings.set('_default', next);
   return defaultsOut();
 }));
