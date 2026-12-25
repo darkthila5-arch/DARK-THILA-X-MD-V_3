@@ -359,16 +359,23 @@ function preview(k){
 }
 function drawDefaults(j){for(const k of DKEYS){$('#d_'+k).value=j[k]||'';preview(k);}}
 // click a preview picture to see it full size; click anywhere (or Esc) to close
-function zoom(src){
-  const d=document.createElement('div'),img=document.createElement('img');
+function zoom(src,video){
+  const d=document.createElement('div'),img=document.createElement(video?'video':'img');
   d.setAttribute('role','dialog');d.setAttribute('aria-label','Full size preview');d.tabIndex=0;
   d.style.cssText='position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.9);display:flex;align-items:center;justify-content:center;padding:16px;cursor:zoom-out';
-  img.src=src;img.alt='Full size preview';img.style.cssText='max-width:100%;max-height:100%;border-radius:12px';
+  img.src=src;
+  if(video){ // round, like a WhatsApp video note; tapping the video pauses/plays instead of closing
+    img.autoplay=true;img.loop=true;img.playsInline=true;
+    img.style.cssText='width:min(85vw,85vh,420px);height:min(85vw,85vh,420px);border-radius:50%;object-fit:cover;cursor:pointer';
+    img.onclick=e=>{e.stopPropagation();img.paused?img.play():img.pause();};
+  }else{img.alt='Full size preview';img.style.cssText='max-width:100%;max-height:100%;border-radius:12px';}
   const close=()=>{d.remove();document.removeEventListener('keydown',esc);},esc=e=>{if(e.key==='Escape')close();};
   d.onclick=close;document.addEventListener('keydown',esc);
   d.appendChild(img);document.body.appendChild(d);d.focus();
 }
 for(const id of ['dp_menuImage','dp_aliveImage']){const el=$('#'+id);el.style.cursor='zoom-in';el.tabIndex=0;el.onclick=()=>zoom(el.src);el.onkeydown=e=>{if(e.key==='Enter')zoom(el.src);};}
+{const v=$('#dp_aliveVideo');v.removeAttribute('controls');v.style.cursor='zoom-in';v.tabIndex=0;
+ v.onclick=()=>zoom(v.src,true);v.onkeydown=e=>{if(e.key==='Enter')zoom(v.src,true);};}
 async function loadDefaults(){try{drawDefaults(await api('/api/admin/defaults'));}catch(e){toast(e.message,'err');}}
 async function saveDefaults(fromMain){
   if(fromMain&&!await ask('Replace the defaults with the main session’s settings?'))return;
