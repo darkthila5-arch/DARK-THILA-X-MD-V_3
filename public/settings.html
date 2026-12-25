@@ -179,6 +179,12 @@
         <label>Reply with</label><input type="text" id="arText" placeholder="Hello! 👋" maxlength="500">
         <button type="button" class="btn sm" onclick="autoDo({op:'reply-add',word:$('#arWord').value,text:$('#arText').value},['arWord','arText'])">➕ Add reply</button>
         <div id="arList"></div>
+        <h3 class="card-t" style="margin-top:18px">🚫 Bad words</h3>
+        <p class="mut">Removed in every group where the bot is admin. Messages from admins and you are not removed.</p>
+        <label>Words (separate with commas)</label><input type="text" id="bwWords" placeholder="word1, word2">
+        <button type="button" class="btn sm" onclick="autoDo({op:'bad-add',words:$('#bwWords').value},['bwWords'])">➕ Add words</button>
+        <label>When found</label><select id="bwAction" onchange="autoDo({op:'bad-action',action:this.value})"><option value="delete">Delete the message</option><option value="warn">Delete, warn, then remove after the warning limit</option></select>
+        <div id="bwList"></div>
         <h3 class="card-t" style="margin-top:18px">⏰ Scheduled messages</h3>
         <label>To (number with country code)</label><input type="text" id="jTo" placeholder="94771234567">
         <label>Message</label><input type="text" id="jText" maxlength="500">
@@ -247,10 +253,13 @@ function fill(s){
 let autoData={replies:{},jobs:[]};
 function drawAuto(j){
   autoData=j;
+  $('#bwAction').value=j.badAction||'delete';
+  $('#bwList').innerHTML=(j.words||[]).map((w,i)=>`<div class="row"><div><b>${esc(w)}</b></div><button type="button" class="btn ghost sm" aria-label="Remove ${esc(w)}" onclick="delBad(${i})">🗑️</button></div>`).join('')||'<p class="mut">No bad words yet.</p>';
   const row=(t,fn)=>`<div class="row"><div>${t}</div><button type="button" class="btn ghost sm" onclick="${fn}">🗑️</button></div>`;
   $('#arList').innerHTML=Object.entries(j.replies).map(([k,v],i)=>row(`<b>${esc(k)}</b><p>${esc(v)}</p>`,`delReply(${i})`)).join('')||'<p class="mut">No auto replies yet.</p>';
   $('#jList').innerHTML=j.jobs.map((x,i)=>row(`<b>${esc(new Date(x.at).toLocaleString())}</b><p>${esc(x.jid.split('@')[0])}: ${esc(x.text)}</p>`,`delJob(${i})`)).join('')||'<p class="mut">Nothing scheduled.</p>';
 }
+const delBad=i=>autoDo({op:'bad-del',word:autoData.words[i]});
 const delReply=i=>autoDo({op:'reply-del',word:Object.keys(autoData.replies)[i]});
 const delJob=i=>{const x=autoData.jobs[i];autoDo({op:'job-del',to:x.jid,text:x.text,at:x.at});};
 async function autoDo(body,clear=[]){

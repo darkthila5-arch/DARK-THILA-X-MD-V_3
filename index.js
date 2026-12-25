@@ -221,13 +221,23 @@ const settingsOut = (id, extra) => ({
 });
 // auto replies + scheduled messages (same data as .autoreply and .schedule)
 const auto = require('./lib/automod');
-const autoOut = (sid) => ({ replies: auto.load(sid).replies, jobs: auto.load(sid).jobs.map(({ jid, text, at }) => ({ jid, text, at })) });
+const autoOut = (sid) => ({ words: auto.load(sid).words, badAction: auto.load(sid).badAction, replies: auto.load(sid).replies, jobs: auto.load(sid).jobs.map(({ jid, text, at }) => ({ jid, text, at })) });
 app.get('/api/auto', sessionAuth, (req, res) => res.json(autoOut(req.sid)));
 app.post('/api/auto', sessionAuth, (req, res) => {
   const b = req.body || {}, d = auto.load(req.sid);
   const fail = (error) => res.status(400).json({ error });
   const word = String(b.word || '').trim().toLowerCase(), text = String(b.text || '').trim().slice(0, 500);
-  if (b.op === 'reply-add') {
+  if (b.op === 'bad-add') { // several words at once, separated by commas or new lines
+    const add = String(b.words || '').toLowerCase().split(/[,\n]+/).map((w) => w.trim()).filter((w) => w && w.length <= 50);
+    if (!add.length) return fail('Type a word');
+    const all = [...new Set([...d.words, ...add])];
+    if (all.length > 300) return fail('Maximum 300 words');
+    d.words = all;
+  } else if (b.op === 'bad-del') {
+    d.words = d.words.filter((w) => w !== word);
+  } else if (b.op === 'bad-action') {
+    d.badAction = b.action === 'warn' ? 'warn' : 'delete';
+  } else if (b.op === 'reply-add') {
     if (!word || !text || word.length > 100 || word in {}) return fail('Type a word and a reply');
     if (!Object.hasOwn(d.replies, word) && Object.keys(d.replies).length >= 100) return fail('Maximum 100 auto replies');
     d.replies[word] = text;
