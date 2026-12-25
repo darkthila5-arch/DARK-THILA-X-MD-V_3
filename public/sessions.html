@@ -355,7 +355,8 @@ function preview(k){
   const v=$('#d_'+k).value.trim(),ok=/^(\/media\/|https?:\/\/)/i.test(v);
   el.classList.toggle('hide',!ok);
   if(!ok){el.removeAttribute('src');return;}
-  if(el.getAttribute('src')!==v){el.onerror=()=>el.classList.add('hide');el.src=v;}
+  const src=k==='aliveVideo'?v+'#t=1':v; // show a frame from 1s in: many videos start black
+  if(el.getAttribute('src')!==src){el.onerror=()=>el.classList.add('hide');el.src=src;}
 }
 function drawDefaults(j){for(const k of DKEYS){$('#d_'+k).value=j[k]||'';preview(k);}}
 // click a preview picture to see it full size; click anywhere (or Esc) to close
@@ -375,7 +376,7 @@ function zoom(src,video){
 }
 for(const id of ['dp_menuImage','dp_aliveImage']){const el=$('#'+id);el.style.cursor='zoom-in';el.tabIndex=0;el.onclick=()=>zoom(el.src);el.onkeydown=e=>{if(e.key==='Enter')zoom(el.src);};}
 {const v=$('#dp_aliveVideo');v.removeAttribute('controls');v.style.cursor='zoom-in';v.tabIndex=0;
- v.onclick=()=>zoom(v.src,true);v.onkeydown=e=>{if(e.key==='Enter')zoom(v.src,true);};}
+ v.preload='auto';v.onclick=()=>zoom(v.src.split('#')[0],true);v.onkeydown=e=>{if(e.key==='Enter')zoom(v.src.split('#')[0],true);};}
 async function loadDefaults(){try{drawDefaults(await api('/api/admin/defaults'));}catch(e){toast(e.message,'err');}}
 async function saveDefaults(fromMain){
   if(fromMain&&!await ask('Replace the defaults with the main session’s settings?'))return;
