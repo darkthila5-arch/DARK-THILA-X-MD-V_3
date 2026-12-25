@@ -74,14 +74,22 @@
       <p style="margin-bottom:10px">Used by every session that has not set its own. Empty = built-in.</p>
       <label for="d_botName">Bot name</label><input id="d_botName" type="text">
       <label for="d_footer">Footer</label><input id="d_footer" type="text">
-      <label for="d_menuImage">Menu image</label><input id="d_menuImage" type="text" placeholder="not set">
+      <label for="d_menuImage">Menu image</label><input id="d_menuImage" type="text" placeholder="not set" oninput="preview('menuImage')">
       <input type="file" accept="image/*" aria-label="Upload menu image" onchange="upDefault(this,'d_menuImage','image')">
-      <label for="d_aliveImage">Alive image</label><input id="d_aliveImage" type="text" placeholder="not set">
+      <img id="dp_menuImage" class="hide" alt="Menu image preview" style="width:140px;height:140px;object-fit:cover;border-radius:12px;display:block;margin:6px 0 12px">
+      <button type="button" class="btn ghost sm" onclick="$('#d_menuImage').value='';preview('menuImage')">🗑 Remove</button>
+      <label for="d_aliveImage">Alive image</label><input id="d_aliveImage" type="text" placeholder="not set" oninput="preview('aliveImage')">
       <input type="file" accept="image/*" aria-label="Upload alive image" onchange="upDefault(this,'d_aliveImage','image')">
-      <label for="d_aliveVideo">Alive video note</label><input id="d_aliveVideo" type="text" placeholder="not set">
+      <img id="dp_aliveImage" class="hide" alt="Alive image preview" style="width:140px;height:140px;object-fit:cover;border-radius:12px;display:block;margin:6px 0 12px">
+      <button type="button" class="btn ghost sm" onclick="$('#d_aliveImage').value='';preview('aliveImage')">🗑 Remove</button>
+      <label for="d_aliveVideo">Alive video note</label><input id="d_aliveVideo" type="text" placeholder="not set" oninput="preview('aliveVideo')">
       <input type="file" accept="video/*" aria-label="Upload alive video note" onchange="upDefault(this,'d_aliveVideo','video')">
-      <label for="d_aliveAudio">Alive voice</label><input id="d_aliveAudio" type="text" placeholder="not set">
+      <video id="dp_aliveVideo" class="hide" controls playsinline preload="metadata" style="width:180px;height:180px;border-radius:50%;object-fit:cover;display:block;margin:6px auto 12px;background:#000"></video>
+      <button type="button" class="btn ghost sm" onclick="$('#d_aliveVideo').value='';preview('aliveVideo')">🗑 Remove</button>
+      <label for="d_aliveAudio">Alive voice</label><input id="d_aliveAudio" type="text" placeholder="not set" oninput="preview('aliveAudio')">
       <input type="file" accept="audio/*,.opus,.ogg,.m4a,.mp3,.wav" aria-label="Upload alive voice" onchange="upDefault(this,'d_aliveAudio','audio')">
+      <audio id="dp_aliveAudio" class="hide" controls preload="metadata" style="width:100%;margin:6px 0 12px"></audio>
+      <button type="button" class="btn ghost sm" onclick="$('#d_aliveAudio').value='';preview('aliveAudio')">🗑 Remove</button>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" onclick="saveDefaults(false)">Save defaults</button><button type="button" class="btn ghost sm" onclick="saveDefaults(true)">Copy from main session</button></div>
     </section>
     <section class="glass" id="cmdbox">
@@ -341,7 +349,15 @@ async function savePrice(){
   try{const j=await api('/api/admin/menustyle',{method:'POST',body:JSON.stringify({price:$('#cpr').value,currency:$('#ccu').value})});toast(`Changed ${j.changed} session(s)`);}catch(e){toast(e.message,'err');}
 }
 const DKEYS=['botName','footer','menuImage','aliveImage','aliveVideo','aliveAudio'];
-function drawDefaults(j){for(const k of DKEYS)$('#d_'+k).value=j[k]||'';}
+// shows the picture / video / voice for a saved file or a link
+function preview(k){
+  const el=$('#dp_'+k);if(!el)return;
+  const v=$('#d_'+k).value.trim(),ok=/^(\/media\/|https?:\/\/)/i.test(v);
+  el.classList.toggle('hide',!ok);
+  if(!ok){el.removeAttribute('src');return;}
+  if(el.getAttribute('src')!==v){el.onerror=()=>el.classList.add('hide');el.src=v;}
+}
+function drawDefaults(j){for(const k of DKEYS){$('#d_'+k).value=j[k]||'';preview(k);}}
 async function loadDefaults(){try{drawDefaults(await api('/api/admin/defaults'));}catch(e){toast(e.message,'err');}}
 async function saveDefaults(fromMain){
   if(fromMain&&!await ask('Replace the defaults with the main session’s settings?'))return;
@@ -350,7 +366,7 @@ async function saveDefaults(fromMain){
 }
 async function upDefault(input,id,kind){
   const f=input.files[0];if(!f)return;toast('Uploading…');
-  try{const j=await api('/api/admin/upload?kind='+kind,{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:f});$('#'+id).value=j.url;toast('Uploaded. Press Save defaults.');}
+  try{const j=await api('/api/admin/upload?kind='+kind,{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:f});$('#'+id).value=j.url;preview(id.slice(2));toast('Uploaded. Press Save defaults.');}
   catch(e){toast(e.message,'err');}
   input.value='';
 }
