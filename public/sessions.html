@@ -358,6 +358,17 @@ function preview(k){
   if(el.getAttribute('src')!==v){el.onerror=()=>el.classList.add('hide');el.src=v;}
 }
 function drawDefaults(j){for(const k of DKEYS){$('#d_'+k).value=j[k]||'';preview(k);}}
+// click a preview picture to see it full size; click anywhere (or Esc) to close
+function zoom(src){
+  const d=document.createElement('div'),img=document.createElement('img');
+  d.setAttribute('role','dialog');d.setAttribute('aria-label','Full size preview');d.tabIndex=0;
+  d.style.cssText='position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.9);display:flex;align-items:center;justify-content:center;padding:16px;cursor:zoom-out';
+  img.src=src;img.alt='Full size preview';img.style.cssText='max-width:100%;max-height:100%;border-radius:12px';
+  const close=()=>{d.remove();document.removeEventListener('keydown',esc);},esc=e=>{if(e.key==='Escape')close();};
+  d.onclick=close;document.addEventListener('keydown',esc);
+  d.appendChild(img);document.body.appendChild(d);d.focus();
+}
+for(const id of ['dp_menuImage','dp_aliveImage']){const el=$('#'+id);el.style.cursor='zoom-in';el.tabIndex=0;el.onclick=()=>zoom(el.src);el.onkeydown=e=>{if(e.key==='Enter')zoom(el.src);};}
 async function loadDefaults(){try{drawDefaults(await api('/api/admin/defaults'));}catch(e){toast(e.message,'err');}}
 async function saveDefaults(fromMain){
   if(fromMain&&!await ask('Replace the defaults with the main session’s settings?'))return;
