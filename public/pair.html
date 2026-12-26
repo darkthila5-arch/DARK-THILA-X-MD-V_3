@@ -170,8 +170,7 @@ body,button,input,h1,h3,.btn{font-family:Poppins,'Noto Sans Sinhala',system-ui,s
         <label><input type="radio" name="app" id="biz"><span>💼 WhatsApp Business</span></label>
       </div>
       <div class="note">⚠️ <b>Disclaimer:</b> This is not an official WhatsApp service. Using this bot may get your WhatsApp account banned or cause other problems. We are not responsible for any of these. Use it at your own risk.</div>
-      <div id="fw" class="note hide">📢 <b>සටහන:</b> Link කළ පසු ඔබගේ WhatsApp අංකය අපගේ channels <b>auto follow</b> කර, ඒවායේ අලුත් posts වලට <b>auto react</b> කරයි. Settings page එකෙන් හෝ <b>.channels stop</b> මගින් ඕනෑම වෙලාවක නවත්වන්න පුළුවන්.<br>By linking, your number will follow our channels and react to their new posts.<div id="fwl" style="font-size:12px"></div></div>
-      <label style="display:flex;gap:9px;align-items:center"><input id="agree" type="checkbox" style="flex:none;width:18px;height:18px" onchange="$('#startbtn').disabled=!this.checked"> I understand and agree</label>
+      <label style="display:flex;gap:9px;align-items:center"><input id="agree" type="checkbox" style="flex:none;width:18px;height:18px" onchange="$('#startbtn').disabled=!this.checked"> <span>I agree to the <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a><span id="fw" class="hide">, including <b>auto follow &amp; react</b> to our channels</span><span id="fwl" style="display:block;font-size:12px"></span></span></label>
       <div class="field" style="margin-bottom:8px"><input id="invite" type="text" placeholder="Invite code (දී ඇත්නම්)"></div>
       <button disabled id="startbtn" class="btn" onclick="start()">🔗 Link my WhatsApp</button>
       <p id="smsg" class="msg"></p>
