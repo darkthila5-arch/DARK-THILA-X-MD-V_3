@@ -437,4 +437,5 @@ async function del(id){
   try{await api('/api/sessions/'+id,{method:'DELETE'});toast('Deleted');load();}catch(e){toast(e.message,'err');}
 }
 if(sessionStorage.getItem('pw'))load();
-</script></body></html>
+</script><script src="/ui.js"></script>
+</body></html>
