@@ -145,7 +145,7 @@ body,button,input,h1,h3,.btn{font-family:Poppins,'Noto Sans Sinhala',system-ui,s
 .heroimg img{object-fit:contain!important;animation:none!important}
 .heroimg::after,.heroimg .glow{display:none}
 .ttl{margin-top:12px!important}
-</style><link rel="stylesheet" href="/theme.css"></head><body>
+</style><link rel="stylesheet" href="/theme.css"></head><body class="pair">
 <div class="bg"><i></i><i></i><i></i></div><div class="fx" id="fx"></div>
 
 <main class="wrap">
@@ -157,7 +157,7 @@ body,button,input,h1,h3,.btn{font-family:Poppins,'Noto Sans Sinhala',system-ui,s
     <div class="heroimg"><img src="/banner.webp" alt=""><i class="glow"></i></div>
     <div class="ttl">
       <h1 class="grad" id="brandH">DARK THILA X MD</h1>
-      <p class="sub">Link your WhatsApp · <span id="typed">fast</span></p>
+      <p class="sub">Link your WhatsApp · <span class="typed" data-type="fast ⚡|free 💚|ready in a minute|easy to use">fast ⚡</span></p>
     </div>
     <!-- 1) start -->
     <section id="v-start" class="view">
@@ -169,8 +169,8 @@ body,button,input,h1,h3,.btn{font-family:Poppins,'Noto Sans Sinhala',system-ui,s
         <label><input type="radio" name="app" checked><span>💬 WhatsApp</span></label>
         <label><input type="radio" name="app" id="biz"><span>💼 WhatsApp Business</span></label>
       </div>
-      <div class="note">⚠️ <b>Disclaimer:</b> This is not an official WhatsApp service. Using this bot may get your WhatsApp account banned or cause other problems. We are not responsible for any of these. Use it at your own risk.</div>
-      <label style="display:flex;gap:9px;align-items:center"><input id="agree" type="checkbox" style="flex:none;width:18px;height:18px" onchange="$('#startbtn').disabled=!this.checked"> <span>I agree to the <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a><span id="fw" class="hide">, including <b>auto follow &amp; react</b> to our channels</span><span id="fwl" style="display:block;font-size:12px"></span></span></label>
+      <details class="risk"><summary>⚠️ Unofficial service: your number may get banned</summary><p>This is not an official WhatsApp service. Using this bot may get your WhatsApp account banned or cause other problems. We are not responsible for any of these. Use it at your own risk.</p></details>
+      <label class="agree"><input id="agree" type="checkbox" onchange="$('#startbtn').disabled=!this.checked"> <span>I agree to the <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a><span id="fw" class="hide">, including <b>auto follow &amp; react</b> to our channels</span><span id="fwl" style="display:block;font-size:12px"></span></span></label>
       <div class="field" style="margin-bottom:8px"><input id="invite" type="text" placeholder="Invite code (දී ඇත්නම්)"></div>
       <button disabled id="startbtn" class="btn" onclick="start()">🔗 Link my WhatsApp</button>
       <p id="smsg" class="msg"></p>
@@ -328,11 +328,5 @@ async function pair(){
 function copyCode(){navigator.clipboard?.writeText(CODE.replace('-',''));toast('Code copied');}
 
 if(L()){view('link');run();}else view('start');
-</script><script>
-// typing animation under the title
-(()=>{const el=document.getElementById('typed');if(!el||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-const words=['fast ⚡','free 💚','ready in a minute','easy to use'];let w=0,n=0,dir=1;
-(function type(){const chars=Array.from(words[w]);n+=dir;el.textContent=chars.slice(0,n).join('');
-let wait=dir>0?90:45;if(n>=chars.length){dir=-1;wait=1400;}else if(n<=0){dir=1;w=(w+1)%words.length;wait=300;}setTimeout(type,wait);})();})();
-</script>
+</script><script src="/typing.js"></script>
 </body></html>
