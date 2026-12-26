@@ -31,6 +31,7 @@ function mountNav(active, showLinks = true) {
          <a href="/settings" class="${active === 'settings' ? 'on' : ''}">Settings</a>
        </nav>
      </header>`);
+  mountSide(active);
 }
 // real bot name in the header + banner image as the browser tab icon
 document.addEventListener('DOMContentLoaded', () => {
@@ -55,4 +56,45 @@ function fmtUp(s) {
 }
 function avatarInto(el, url) {
   el.innerHTML = url ? `<img src="${esc(url)}" alt="">` : '🤖';
+}
+
+// side navigation: always open on a computer, a ☰ drawer on a phone
+function mountSide(active) {
+  const items = [['/', '🏠', 'Home', 'home'], ['/pair', '🔗', 'Link WhatsApp', 'pair'], ['/settings', '⚙️', 'Settings', 'settings'], ['/privacy', '🔒', 'Privacy', 'privacy']];
+  if (active === 'sessions') items.splice(2, 0, ['/sessions', '📱', 'Sessions', 'sessions']);
+  document.body.insertAdjacentHTML('beforeend',
+    `<button type="button" id="sbtn" aria-label="Open menu" aria-expanded="false" aria-controls="side">☰</button><div id="sdim"></div>
+     <aside id="side" aria-label="Site menu"><div class="sh"><img src="/hero.webp" alt=""><b>Menu</b></div>
+     <nav>${items.map(([h, i, l, k]) => `<a href="${h}" class="${k === active ? 'on' : ''}"><span>${i}</span>${l}</a>`).join('')}</nav><div id="ssub"></div></aside>`);
+  document.body.classList.add('has-side');
+  const btn = document.getElementById('sbtn'), side = document.getElementById('side'), sub = document.getElementById('ssub');
+  const open = (on) => { document.body.classList.toggle('side-open', on); btn.setAttribute('aria-expanded', on); btn.textContent = on ? '✕' : '☰'; };
+  btn.onclick = () => open(!document.body.classList.contains('side-open'));
+  document.getElementById('sdim').onclick = () => open(false);
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') open(false); });
+  side.addEventListener('click', (e) => { if (e.target.closest('a,button')) open(false); });
+
+  // shortcuts to the sections of this page (they appear once the page has loaded them)
+  const fill = () => {
+    const tabs = [...document.querySelectorAll('#tabs button')];
+    const targets = tabs.length ? tabs : active === 'settings' ? [...document.querySelectorAll('h3.card-t')].filter((h) => h.offsetParent) : [];
+    const key = targets.map((x) => x.textContent.trim()).join('|');
+    if (sub.dataset.k === key) return;
+    sub.dataset.k = key;
+    sub.innerHTML = targets.length ? '<p>On this page</p>' : '';
+    for (const el of targets) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = (el.dataset.i ? el.dataset.i + ' ' : '') + el.textContent.trim();
+      b.onclick = () => {
+        if (tabs.length) { el.click(); scrollTo({ top: 0, behavior: 'smooth' }); return; }
+        if (el.parentElement.classList.contains('folded')) el.click();
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      };
+      sub.appendChild(b);
+    }
+  };
+  btn.addEventListener('click', fill);
+  setTimeout(fill, 800);
+  setInterval(fill, 3000);
 }
