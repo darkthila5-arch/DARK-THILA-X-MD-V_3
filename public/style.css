@@ -248,3 +248,6 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{border-color:rgb
 a:focus-visible,button:focus-visible{outline:2px solid #e2e5f4;outline-offset:2px}
 h3.card-t{scroll-margin-top:90px}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}#side,#sdim,.btn{transition:none}}
+/* ☰ at the top left, inside the header bar */
+#sbtn{top:calc(10px + env(safe-area-inset-top,0px));bottom:auto;width:44px;height:44px;border-radius:12px;font-size:20px}
+@media(max-width:1099px){.has-side .nav{padding-left:68px;min-height:64px}.has-side .wrap{padding-bottom:40px}.has-side .savebar{margin-left:0}#side{padding-top:calc(68px + env(safe-area-inset-top,0px))}}
