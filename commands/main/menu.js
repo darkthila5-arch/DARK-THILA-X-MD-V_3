@@ -129,6 +129,14 @@ module.exports = {
     if (hasOwner) body += `\n${LOCK} = ${bold('owner only')}\n`;
     body += `\n${s.footer}`;
 
+    // category / all, catalog style: the same button message as the main menu (a product message on its own is rejected)
+    if (product && s.buttons && (chosen || pick === 'all')) {
+      const rows = [{ title: '📜 Menu', short: '📜 Menu', rowId: `${prefix}menu` }];
+      try {
+        return await buttons.sendMenuCard(sock, jid, { text: `${head}\n${body}`, footer: s.footer, rows, style: 'quick', product }, quoted);
+      } catch (e) { console.warn('[menu] catalog category failed:', e.message); require('../../lib/errlog').add(sock.sessionId, 'catalog menu', e.message); }
+    }
+
     if (headSent) return sock.sendMessage(jid, { text: body.trim() }, { quoted: m });
     // image captions are limited in length: a category (or a short menu) = ONE message with the image, the full menu = image card + the command list
     if (head.length + body.length < (chosen ? 2000 : 900)) return sendCard(sock, jid, m, `${head}\n${body}`, 'menuImage');
