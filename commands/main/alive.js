@@ -36,10 +36,6 @@ module.exports = {
         catch (e) { console.warn(`[alive] ${style} buttons failed:`, e.message); }
       }
     }
-    if (!sent && product) {
-      try { await sock.sendMessage(jid, { ...product, body: caption, footer: s.footer, noStyle: true }, { quoted }); sent = true; }
-      catch (e) { console.warn('[alive] catalog card failed:', e.message); }
-    }
     // noStyle: the text is already formatted (auto-bold would break the "> " quote line)
     if (!sent) await sock.sendMessage(jid, { ...(img ? { ...img, caption } : { text: caption }), noStyle: true }, { quoted: m });
 

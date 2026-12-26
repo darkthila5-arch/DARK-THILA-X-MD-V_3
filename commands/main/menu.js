@@ -129,11 +129,6 @@ module.exports = {
     if (hasOwner) body += `\n${LOCK} = ${bold('owner only')}\n`;
     body += `\n${s.footer}`;
 
-    if (product && !headSent) {
-      try { return await sock.sendMessage(jid, { ...product, body: `${head}\n${body}`, footer: s.footer }, { quoted }); }
-      catch (e) { console.warn('[menu] catalog image failed:', e.message); require('../../lib/errlog').add(sock.sessionId, 'catalog menu', e.message); }
-    }
-
     if (headSent) return sock.sendMessage(jid, { text: body.trim() }, { quoted: m });
     // image captions are limited in length: a category (or a short menu) = ONE message with the image, the full menu = image card + the command list
     if (head.length + body.length < (chosen ? 2000 : 900)) return sendCard(sock, jid, m, `${head}\n${body}`, 'menuImage');

@@ -22,10 +22,6 @@ module.exports = {
         } catch (e) { console.warn(`[ping] ${style} buttons failed:`, e.message); }
       }
     }
-    if (product) {
-      try { return await sock.sendMessage(jid, { ...product, body: text, footer: s.footer, noStyle: true }, { quoted: catalog.quoteFor(sock, s) }); }
-      catch (e) { console.warn('[ping] catalog card failed:', e.message); }
-    }
     await reply(text);
   }
 };
