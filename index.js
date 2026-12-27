@@ -85,6 +85,7 @@ app.get('/api/status', (req, res) => {
   const all = bot.list();
   const online = all.filter((x) => x.status === 'connected').length;
   res.json({
+    logo: s.menuImage || s.botImage || '',
     status: online ? 'connected' : (all[0]?.status || 'starting'), uptime: process.uptime(), linked: online > 0,
     sessionCount: all.length, onlineCount: online,
     botName: s.botName, botImage: s.botImage, footer: s.footer, prefix: s.prefix,
