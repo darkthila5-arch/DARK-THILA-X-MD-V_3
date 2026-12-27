@@ -251,7 +251,7 @@ function drawCmds(){
   $('#chint').textContent=one?'Only this session changes.':'Changes every session, including new ones.';
   const n=CMDS.filter(c=>isOff(c.name)).length;
   $('#csum').textContent=`${CMDS.length-n} on, ${n} off`;
-  const groups={};for(const c of listed())(groups[c.category]=groups[c.category]||[]).push(c);
+  const groups={};for(const c of listed())[c.category,...(c.menuAlso||[])].forEach(k=>(groups[k]=groups[k]||[]).push(c));
   const searching=$('#cq').value.trim()||offOnly;
   $('#cl').innerHTML=Object.entries(groups).map(([k,l])=>`<details data-c="${esc(k)}" ${searching||openCats.has(k)?'open':''} style="border-top:1px solid var(--line);padding:10px 0"><summary style="cursor:pointer;padding:6px 0"><b>${ICON[k.toLowerCase()]||'📦'} ${esc(k)}</b> <span class="mut">${l.filter(c=>!isOff(c.name)).length} of ${l.length} on</span></summary>
     <div style="display:flex;gap:8px;margin:8px 0"><button type="button" class="btn ghost sm" data-c="${esc(k)}" onclick="bulk(this.dataset.c,true)">Turn all on</button><button type="button" class="btn ghost sm" data-c="${esc(k)}" onclick="bulk(this.dataset.c,false)">Turn all off</button></div>${l.map(row).join('')}</details>`).join('')||`<p class="mut">${offOnly?'Nothing is switched off here.':'No command matches that search.'}</p>`;

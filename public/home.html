@@ -28,7 +28,7 @@ mountNav('home');
 let all=[],open=new Set();
 function draw(){
   const q=$('#q').value.toLowerCase(),g={};
-  all.filter(c=>(c.name+' '+(c.desc||'')).toLowerCase().includes(q)).forEach(c=>(g[c.category]||=[]).push(c));
+  all.filter(c=>(c.name+' '+(c.desc||'')).toLowerCase().includes(q)).forEach(c=>[c.category,...(c.menuAlso||[])].forEach(k=>(g[k]||=[]).push(c)));
   $('#cmds').innerHTML=Object.entries(g).map(([k,l])=>`<details ${q?'open':''}><summary>${esc(k)} (${l.length})</summary>${l.map(c=>`<p><code>.${esc(c.name)}</code> ${esc(c.desc||'')}${c.owner?' 🔒':''}</p>`).join('')}</details>`).join('')||'<p>No commands match your search.</p>';
 }
 fetch('/api/commands').then(r=>r.json()).then(c=>{all=c;$('#count').textContent=c.length;draw()}).catch(()=>$('#cmds').textContent='Could not load commands. Refresh the page.');

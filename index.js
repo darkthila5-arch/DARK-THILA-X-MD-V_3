@@ -96,7 +96,7 @@ app.get('/api/status', (req, res) => {
 
 const extras = require('./lib/extras');
 app.get('/api/commands', (req, res) =>
-  res.json(loader.list().map((c) => ({ name: c.name, aliases: c.aliases || [], category: c.category, desc: c.desc, owner: !!c.owner })))
+  res.json(loader.list().map((c) => ({ name: c.name, aliases: c.aliases || [], category: c.category, menuAlso: c.menuAlso || [], desc: c.desc, owner: !!c.owner })))
 );
 
 // ───── public self-service linking: a visitor links THEIR OWN number (no admin password) ─────
