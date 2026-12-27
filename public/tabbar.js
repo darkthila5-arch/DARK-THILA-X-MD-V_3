@@ -16,3 +16,23 @@
   document.body.appendChild(nav);
   document.body.classList.add('has-tabbar');
 })();
+
+// one top bar for every page: round logo + bot name
+(() => {
+  const bar = document.createElement('div');
+  bar.id = 'topbar';
+  bar.innerHTML = '<a href="/"><span class="tl"><img src="/hero.webp" alt=""></span><b></b></a>';
+  document.body.prepend(bar);
+  const img = bar.querySelector('img'), name = bar.querySelector('b');
+  const show = (text) => { // last word in lime
+    const words = String(text).trim().split(/\s+/);
+    const last = words.length > 1 ? words.pop() : '';
+    name.textContent = words.join(' ') + (last ? ' ' : '');
+    if (last) name.appendChild(Object.assign(document.createElement('em'), { textContent: last }));
+  };
+  show('DARK THILA X MD');
+  fetch('/api/status').then((r) => r.json()).then((s) => {
+    if (s.botName) show(s.botName);
+    if (s.logo) { img.onerror = () => { img.onerror = null; img.src = '/hero.webp'; }; img.src = s.logo; }
+  }).catch(() => {});
+})();
