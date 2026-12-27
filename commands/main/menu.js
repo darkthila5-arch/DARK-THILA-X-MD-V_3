@@ -57,7 +57,7 @@ module.exports = {
   name: 'menu',
   aliases: ['help', 'cmds'],
   desc: 'Show all commands',
-  async run({ sock, jid, m, s, prefix, commands, args, isGroup }) {
+  async run({ sock, jid, m, s, prefix, commands, args, isGroup, isOwner }) {
     const tz = 'Asia/Colombo';
     const now = new Date();
     const date = now.toLocaleDateString('en-GB', { timeZone: tz, day: '2-digit', month: 'short', year: 'numeric' });
@@ -74,7 +74,7 @@ module.exports = {
     const up = process.uptime();
     const upS = (up >= 86400 ? Math.floor(up / 86400) + 'd ' : '') + Math.floor((up % 86400) / 3600) + 'h ' + Math.floor((up % 3600) / 60) + 'm';
 
-    const head =
+    const head = s.menuBoxes && !chosen && pick !== 'all' ? require('../../lib/boxmenu').head({ sock, m, s, commands, prefix, isOwner }) :
       `╭─❖ ${bold(s.botName)} ❖\n` +
       `│ ${ARROW} ${bold('Owner')} : ${bold(s.ownerName)}\n` +
       `│ ${ARROW} ${bold('Prefix')} : ${bold(prefix)}\n` +
@@ -98,14 +98,16 @@ module.exports = {
       });
       rows.push({ title: `❖ ${bold('ALL MENU')}`, short: '❖ ALL MENU', description: `${ARROW} ${commands.length} commands`, rowId: `${prefix}menu all` });
       const image = settings.imageFor(s, 'menuImage');
-      const card = (style) => async () => { const r = await buttons.sendMenuCard(sock, jid, { text: head + '\n\n' + `Select a category ${ARROW}`, footer: s.footer, rows, image, style, product }, quoted); console.log(`[menu] sent ${style} card`); return r; };
+      const card = (style) => async () => { const r = await buttons.sendMenuCard(sock, jid, { text: head + '\n\n' + `Select a category ${ARROW}`, footer: s.footer, rows, image, style, product,
+        // box menu: "List Command" button above the "Menu" list, like the reference
+        ...(s.menuBoxes ? { style: 'list', buttonText: 'Menu', extra: { text: '📄 List Command', id: `${prefix}menu all` } } : {}) }, quoted); console.log(`[menu] sent ${style} card`); return r; };
       const selectPrivate = async () => { // image card + classic list message (works on phone and WhatsApp Web)
         await sendCard(sock, jid, m, `${head}\n\n${s.footer}`, 'menuImage');
         headSent = true;
         return buttons.sendList(sock, jid, { text: `Select a category ${ARROW}`, footer: s.footer, buttonText: 'Open menu', rows }, m);
       };
       // Every style sends ONE message (image + buttons) in private chats AND groups; the old two-message flow is only the last fallback.
-      const order = s.menuStyle === 'select'
+      const order = s.menuBoxes ? [card('list'), card('quick')] : s.menuStyle === 'select'
         ? [card('list'), card('quick'), ...(isGroup ? [] : [selectPrivate])]
         : [card('quick'), card('list'), ...(isGroup ? [] : [selectPrivate])];
       for (const attempt of order) {

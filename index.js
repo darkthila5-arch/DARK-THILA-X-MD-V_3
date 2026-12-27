@@ -140,6 +140,10 @@ app.post('/api/admin/menustyle', auth, wrap((req) => {
     for (const x of bot.list()) settings.set(x.id, { catalogPrice: price, catalogCurrency: String(req.body.currency || 'USD') });
     return { changed: bot.list().length };
   }
+  if (typeof req.body.boxes === 'boolean') {
+    for (const x of bot.list()) settings.set(x.id, { menuBoxes: req.body.boxes });
+    return { changed: bot.list().length };
+  }
   const on = req.body.catalog === true;
   const ids = bot.list().map((x) => x.id);
   // an older "catalog" menu style goes back to buttons; otherwise each session keeps its own style
