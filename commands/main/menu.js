@@ -11,6 +11,7 @@ const CAT = {
   News:     ['✧', 'NEWS'],
   Sticker:  ['✿', 'STICKER'],
   Status:   ['❂', 'STATUS'],
+  Utility:  ['❃', 'UTILITY'],
   Owner:    ['✪', 'OWNER']
 };
 const DEFAULT = '❃';   // symbol for a new category
@@ -64,7 +65,8 @@ module.exports = {
     const time = now.toLocaleTimeString('en-US', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: true });
 
     const cats = {};
-    for (const c of commands) (cats[c.category] = cats[c.category] || []).push(c); // box order = folder order
+    for (const c of commands) // box order = folder order; menuAlso = extra boxes
+      for (const k of [c.category, ...(c.menuAlso || [])]) (cats[k] = cats[k] || []).push(c);
     for (const k of Object.keys(cats)) cats[k].sort((a, b) => rank(a) - rank(b));   // command order inside a box
 
     // .menu <category> | all  -> only that box

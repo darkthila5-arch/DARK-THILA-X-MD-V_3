@@ -35,6 +35,8 @@ async function target(sock, jid, arg, prefix) {
 
 module.exports = {
   name: 'tovnote', aliases: ['vnote', 'ptv'],
+  category: 'Utility',   // menu box
+  menuAlso: ['Owner'],   // show it in this box too
   desc: 'Video to video note', usage: '.tovnote [number | group link]',
   async run({ sock, m, jid, text, reply, prefix, isOwner }) {
     const found = mediaset.findMedia(m, jid, 'video');
