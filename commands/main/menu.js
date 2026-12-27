@@ -74,7 +74,7 @@ module.exports = {
     const up = process.uptime();
     const upS = (up >= 86400 ? Math.floor(up / 86400) + 'd ' : '') + Math.floor((up % 86400) / 3600) + 'h ' + Math.floor((up % 3600) / 60) + 'm';
 
-    let head = s.menuBoxes && !chosen && pick !== 'all' ? require('../../lib/boxmenu').head({ sock, m, s, commands, prefix, isOwner }) :
+    const head = s.menuBoxes && !chosen && pick !== 'all' ? require('../../lib/boxmenu').head({ sock, m, s, commands, prefix, isOwner }) :
       `╭─❖ ${bold(s.botName)} ❖\n` +
       `│ ${ARROW} ${bold('Owner')} : ${bold(s.ownerName)}\n` +
       `│ ${ARROW} ${bold('Prefix')} : ${bold(prefix)}\n` +
@@ -92,13 +92,6 @@ module.exports = {
     const product = require('../../lib/catalog').productFor(sock, s, 'menuImage');
     const quoted = product ? require('../../lib/catalog').quoteFor(sock, s) : m;
     if (s.buttons && !chosen && pick !== 'all') {
-      if (s.menuBoxes) { // boxes first, then the picture with the two buttons
-        try {
-          const box = require('../../lib/boxmenu');
-          await box.sendBoxes(sock, jid, box.blocks({ sock, m, s, commands, prefix, isOwner }));
-          head = `❖ ${bold(s.botName)} ❖`;
-        } catch (e) { console.warn('[menu] boxes failed:', e.message); }
-      }
       const rows = Object.entries(cats).map(([k, v]) => {
         const [icon, title] = CAT[k] || [DEFAULT, k.toUpperCase()];
         return { title: `${icon} ${bold(title)}`, short: `${icon} ${title}`, description: `${ARROW} ${v.length} commands`, rowId: `${prefix}menu ${k.toLowerCase()}` };
