@@ -22,7 +22,7 @@ module.exports = {
     if (n > MAX) return reply(`⚠️ Max ${MAX} ක් විතරයි (ban වෙන්න පුළුවන් නිසා).`);
 
     let kind = null, found = null;
-    for (const k of ['sticker', 'image', 'video']) {
+    for (const k of ['image', 'video']) { // mediaset only knows image/audio/video; sticker is handled below
       const f = mediaset.findMedia(m, jid, k);
       if (f && (k !== 'image' || f.type !== 'sticker')) { kind = k; found = f; break; } // image search also matches stickers; keep it separate
     }
