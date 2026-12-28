@@ -96,7 +96,7 @@ app.get('/api/status', (req, res) => {
 
 const extras = require('./lib/extras');
 app.get('/api/commands', (req, res) =>
-  res.json(loader.list().map((c) => ({ name: c.name, aliases: c.aliases || [], category: c.category, menuAlso: c.menuAlso || [], desc: c.desc, owner: !!c.owner })))
+  res.json(loader.list().map((c) => ({ name: c.name, aliases: c.aliases || [], category: c.category, desc: c.desc, owner: !!c.owner })))
 );
 
 // ───── public self-service linking: a visitor links THEIR OWN number (no admin password) ─────
@@ -149,6 +149,16 @@ app.post('/api/admin/menustyle', auth, wrap((req) => {
   // an older "catalog" menu style goes back to buttons; otherwise each session keeps its own style
   for (const id of ids) settings.set(id, { menuCatalog: on, ...(settings.get(id).menuStyle === 'catalog' ? { menuStyle: 'buttons' } : {}) });
   return { changed: ids.length };
+}));
+const autodel = require('./lib/autodel');
+app.get('/api/admin/autodel', auth, wrap(() => autodel.list()));
+app.post('/api/admin/autodel', auth, wrap((req) => {
+  const b = req.body || {};
+  if (b.op === 'add-text') autodel.addText(b.text);
+  else if (b.op === 'del-text') autodel.removeText(String(b.text));
+  else if (b.op === 'del-media') autodel.removeMedia(String(b.hash));
+  else throw new Error('Unknown action');
+  return autodel.list();
 }));
 app.post('/api/admin/follow/run', auth, wrap(() => bot.followAll()));
 app.get('/api/admin/usage', auth, (req, res) => res.json(extras.usage()));
