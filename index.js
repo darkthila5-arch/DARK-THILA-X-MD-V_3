@@ -134,6 +134,10 @@ app.post('/api/admin/label', auth, wrap((req) => {
   return labelOut();
 }));
 app.post('/api/admin/menustyle', auth, wrap((req) => {
+  if (typeof req.body.pills === 'boolean') {
+    for (const x of bot.list()) settings.set(x.id, { menuPills: req.body.pills });
+    return { changed: bot.list().length };
+  }
   if (req.body.price !== undefined) {
     const price = Number(req.body.price);
     if (!Number.isFinite(price) || price < 0) throw new Error('Enter a price');

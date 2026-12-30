@@ -11,7 +11,6 @@ const CAT = {
   News:     ['✧', 'NEWS'],
   Sticker:  ['✿', 'STICKER'],
   Status:   ['❂', 'STATUS'],
-  Utility:  ['❃', 'UTILITY'],
   Owner:    ['✪', 'OWNER']
 };
 const DEFAULT = '❃';   // symbol for a new category
@@ -65,8 +64,7 @@ module.exports = {
     const time = now.toLocaleTimeString('en-US', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: true });
 
     const cats = {};
-    for (const c of commands) // box order = folder order; menuAlso = extra boxes
-      for (const k of [c.category, ...(c.menuAlso || [])]) (cats[k] = cats[k] || []).push(c);
+    for (const c of commands) (cats[c.category] = cats[c.category] || []).push(c); // box order = folder order
     for (const k of Object.keys(cats)) cats[k].sort((a, b) => rank(a) - rank(b));   // command order inside a box
 
     // .menu <category> | all  -> only that box
@@ -93,6 +91,10 @@ module.exports = {
     // "Catalog image": the picture is a product card INSIDE the same message as the buttons / list / text
     const product = require('../../lib/catalog').productFor(sock, s, 'menuImage');
     const quoted = product ? require('../../lib/catalog').quoteFor(sock, s) : m;
+    if (s.menuPills && s.buttons && !args.length) { // "☰ Menu | Status"; tapping Menu runs ".menu list"
+      try { return await require('../../lib/pillmenu').send(sock, { jid, m, s, commands, prefix }); }
+      catch (e) { console.warn('[menu] pill buttons failed:', e.message); }
+    }
     if (s.buttons && !chosen && pick !== 'all') {
       const rows = Object.entries(cats).map(([k, v]) => {
         const [icon, title] = CAT[k] || [DEFAULT, k.toUpperCase()];

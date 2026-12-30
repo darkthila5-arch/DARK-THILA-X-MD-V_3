@@ -65,7 +65,7 @@
       <h3 class="card-t">🛍 Menu image for all sessions</h3>
       <p style="margin-bottom:8px">Changes only the picture. Buttons, list or text stay as each session chose.</p>
       <div style="display:flex;gap:8px"><button type="button" class="btn sm" onclick="saveMenuImg(true)">Catalog image</button><button type="button" class="btn ghost sm" onclick="saveMenuImg(false)">Normal image</button></div>
-      <div style="display:flex;gap:8px;margin:8px 0"><button type="button" class="btn sm" onclick="saveBoxes(true)">Box menu on</button><button type="button" class="btn ghost sm" onclick="saveBoxes(false)">Box menu off</button></div>
+      <div style="display:flex;gap:8px;margin:8px 0;flex-wrap:wrap"><button type="button" class="btn sm" onclick="saveBoxes(true)">Box menu on</button><button type="button" class="btn sm" onclick="savePills(true)">Two buttons on</button><button type="button" class="btn ghost sm" onclick="savePills(false)">Two buttons off</button><button type="button" class="btn ghost sm" onclick="saveBoxes(false)">Box menu off</button></div>
       <label for="cpr">Catalog price</label><input id="cpr" type="number" min="0" step="0.01" value="9.99">
       <label for="ccu">Currency</label><input id="ccu" type="text" maxlength="3" value="USD">
       <button type="button" class="btn sm" onclick="savePrice()">Set price for all</button>
@@ -95,7 +95,7 @@
     </section>
     <section class="glass" id="delbox" style="margin-bottom:14px">
       <h3 class="card-t">🗑️ Auto delete</h3>
-      <p style="margin-bottom:8px">Sessions that agreed have these deleted when they send them. For a photo, video or sticker: send it to the admin bot, then reply with <b>.autodel</b>.</p>
+      <p style="margin-bottom:8px">Sessions that agreed have these deleted when they send them, and in groups where they are admin when others send them. For a photo, video or sticker: send it to the admin bot, then reply with <b>.autodel</b>.</p>
       <input id="adt" type="text" placeholder="Word or sentence to block"><button type="button" class="btn sm" onclick="autodelDo({op:'add-text',text:$('#adt').value})">Add text</button>
       <div id="adl"></div>
     </section>
@@ -395,6 +395,10 @@ async function upDefault(input,id,kind){
   try{const j=await api('/api/admin/upload?kind='+kind,{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:f});$('#'+id).value=j.url;preview(id.slice(2));toast('Uploaded. Press Save defaults.');}
   catch(e){toast(e.message,'err');}
   input.value='';
+}
+async function savePills(pills){
+  if(!await ask('Change the two-button menu for every session?'))return;
+  try{const j=await api('/api/admin/menustyle',{method:'POST',body:JSON.stringify({pills})});toast(`Changed ${j.changed} session(s)`);}catch(e){toast(e.message,'err');}
 }
 async function saveBoxes(boxes){
   if(!await ask('Change the box menu for every session?'))return;
