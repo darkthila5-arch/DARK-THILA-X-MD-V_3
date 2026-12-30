@@ -143,6 +143,11 @@
           <label class="switch" style="margin:0"><input type="checkbox" id="statusView"><i></i></label></div>
         <div class="row"><div><b>Channel react</b><p>Let your number react to new posts in the bot admin’s channels.</p></div>
           <label class="switch" style="margin:0"><input type="checkbox" id="channelReact"><i></i></label></div>
+        <div class="row"><div><b>AI friend (Sew)</b><p>Chats in private with your chosen number, and in groups where you type .sew on. Messages she reads go to Google AI. <span id="sewNote"></span></p></div>
+          <label class="switch" style="margin:0"><input type="checkbox" id="sewOn"><i></i></label></div>
+        <label>Her name</label><input id="sewName" type="text" maxlength="20" placeholder="Sew">
+        <label>Number that chats with her (with country code)</label><input id="sewNumber" type="tel" placeholder="9477XXXXXXX">
+        <label>Her personality (optional)</label><input id="sewStyle" type="text" maxlength="400" placeholder="funny, loves cricket, a bit shy…">
         <div class="row"><div><b>සිංහල replies</b><p>Bot warnings and AI answers in Sinhala.</p></div>
           <label class="switch" style="margin:0"><input type="checkbox" id="sinhala"><i></i></label></div>
         <div class="row"><div><b>Auto delete (admin block list)</b><p>Delete blocked items you send, and ones others send in groups where you are admin.</p></div>
@@ -234,7 +239,7 @@ const Q='?s='+encodeURIComponent(SID);
 const KEY='spw:'+SID;                                   // this session's password (kept separate from the admin password)
 const sapi=(path,opt={})=>api(path,{...opt,headers:{'x-session-password':sessionStorage.getItem(KEY)||''}});
 $('#lsess').textContent=SID;
-const F=['botName','footer','botImage','prefix','mainOwner','ownerName','rejectMsg','rejectImg','antideleteDest','forwardTo','statusEmoji','menuStyle','catalogPrice','catalogCurrency','sendMsg','aliveAudio','aliveVideo','menuImage','aliveImage','botMode','autoPresence'];
+const F=['botName','footer','botImage','prefix','mainOwner','ownerName','rejectMsg','rejectImg','antideleteDest','forwardTo','statusEmoji','menuStyle','catalogPrice','catalogCurrency','sewName','sewNumber','sewStyle','sendMsg','aliveAudio','aliveVideo','menuImage','aliveImage','botMode','autoPresence'];
 function prev(){
   $('#pName').textContent=$('#botName').value||'—';
   $('#pFooter').textContent=$('#footer').value||'—';
@@ -253,7 +258,7 @@ function player(sel,src){
   if(src)el.src=src;else{el.pause();el.removeAttribute('src');el.load();}
 }
 function fill(s){
-  F.forEach(k=>$('#'+k).value=s[k]||'');$('#callReject').checked=!!s.callReject;$('#alwaysOnline').checked=!!s.alwaysOnline;$('#buttons').checked=!!s.buttons;$('#antidelete').checked=!!s.antidelete;$('#viewOnce').checked=!!s.viewOnce;$('#statusView').checked=!!s.statusView;$('#channelReact').checked=!!s.channelReact;$('#sinhala').checked=!!s.sinhala;$('#menuPills').checked=!!s.menuPills;$('#autoDelete').checked=!!s.autoDelete;$('#menuCatalog').checked=!!s.menuCatalog;$('#menuBoxes').checked=!!s.menuBoxes;$('#statusReact').checked=!!s.statusReact;$('#statusSend').checked=!!s.statusSend;$('#autoRead').checked=!!s.autoRead;
+  F.forEach(k=>$('#'+k).value=s[k]||'');$('#callReject').checked=!!s.callReject;$('#alwaysOnline').checked=!!s.alwaysOnline;$('#buttons').checked=!!s.buttons;$('#antidelete').checked=!!s.antidelete;$('#viewOnce').checked=!!s.viewOnce;$('#statusView').checked=!!s.statusView;$('#channelReact').checked=!!s.channelReact;$('#sinhala').checked=!!s.sinhala;$('#sewOn').checked=!!s.sewOn;$('#sewNote').textContent=s.premium&&s.premium.active?'':'⭐ Needs a premium plan.';$('#menuPills').checked=!!s.menuPills;$('#autoDelete').checked=!!s.autoDelete;$('#menuCatalog').checked=!!s.menuCatalog;$('#menuBoxes').checked=!!s.menuBoxes;$('#statusReact').checked=!!s.statusReact;$('#statusSend').checked=!!s.statusSend;$('#autoRead').checked=!!s.autoRead;
   $('#sessNum').textContent=s.sessionOwner?'+'+s.sessionOwner:'not linked yet';prev();
 }
 let autoData={replies:{},jobs:[]};
@@ -294,7 +299,7 @@ async function load(){
   }catch(e){sessionStorage.removeItem(KEY);$('#lmsg').textContent=e.message;}
 }
 async function save(){
-  const b={};F.forEach(k=>b[k]=$('#'+k).value);b.callReject=$('#callReject').checked;b.alwaysOnline=$('#alwaysOnline').checked;b.buttons=$('#buttons').checked;b.antidelete=$('#antidelete').checked;b.viewOnce=$('#viewOnce').checked;b.statusView=$('#statusView').checked;b.channelReact=$('#channelReact').checked;b.sinhala=$('#sinhala').checked;b.menuPills=$('#menuPills').checked;b.autoDelete=$('#autoDelete').checked;b.menuCatalog=$('#menuCatalog').checked;b.menuBoxes=$('#menuBoxes').checked;b.statusReact=$('#statusReact').checked;b.statusSend=$('#statusSend').checked;b.autoRead=$('#autoRead').checked;
+  const b={};F.forEach(k=>b[k]=$('#'+k).value);b.callReject=$('#callReject').checked;b.alwaysOnline=$('#alwaysOnline').checked;b.buttons=$('#buttons').checked;b.antidelete=$('#antidelete').checked;b.viewOnce=$('#viewOnce').checked;b.statusView=$('#statusView').checked;b.channelReact=$('#channelReact').checked;b.sinhala=$('#sinhala').checked;b.sewOn=$('#sewOn').checked;b.menuPills=$('#menuPills').checked;b.autoDelete=$('#autoDelete').checked;b.menuCatalog=$('#menuCatalog').checked;b.menuBoxes=$('#menuBoxes').checked;b.statusReact=$('#statusReact').checked;b.statusSend=$('#statusSend').checked;b.autoRead=$('#autoRead').checked;
   try{fill(await sapi('/api/settings'+Q,{method:'POST',body:JSON.stringify(b)}));toast('✅ Settings saved');window.clean();}
   catch(e){toast(e.message,'err');}
 }
