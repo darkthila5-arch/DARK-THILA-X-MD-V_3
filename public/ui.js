@@ -65,7 +65,7 @@
     const q = input.value.trim().toLowerCase();
     for (const [card, h] of cards) {
       const hit = !q || card.textContent.toLowerCase().includes(q);
-      card.style.display = hit ? '' : 'none';
+      card.style.display = hit && !(card.id === 'sewCard' && !card.dataset.ok) ? '' : 'none';
       set(card, h, q ? hit : open.has(h.textContent.trim()));
     }
   };
