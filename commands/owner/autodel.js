@@ -17,7 +17,7 @@ module.exports = {
     const msg = baileys.normalizeMessageContent(m.message) || {};
     const quoted = Object.values(msg).find((v) => v?.contextInfo)?.contextInfo?.quotedMessage;
     if (a === 'check') return reply(quoted ? await autodel.check(sock, m.key.remoteJid, quoted) : `Reply to a message with ${prefix}autodel check`);
-    if (quoted && autodel.addMedia(quoted)) return reply('✅ Added. Sessions that send this will have it deleted.');
+    if (quoted && await autodel.addMedia(quoted)) return reply('✅ Added. Sessions that send this will have it deleted.');
     await reply(`Reply to a photo, video or sticker with ${prefix}autodel\nor ${prefix}autodel text <words>`);
   }
 };
