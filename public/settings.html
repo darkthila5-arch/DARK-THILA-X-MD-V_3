@@ -225,9 +225,9 @@
 
 <script src="/app.js"></script>
 <script>
-(()=>{const st=document.querySelector('#panel .stack'),secs=[...st.querySelectorAll(':scope>section')],bar=document.createElement('div');bar.className='tabbar';
+(()=>{const st=document.querySelector('#panel .stack'),secs=[...st.querySelectorAll(':scope>section:not(#sewCard)')],bar=document.createElement('div');bar.className='tabbar';
 const tabs={General:[0,2,3,4,11],Images:[1],Media:[5],Privacy:[7,10],Automation:[12,6,8,9],Commands:[13]};
-const show=n=>{secs.forEach((s,i)=>s.classList.toggle('hide',!tabs[n].includes(i)));[...bar.children].forEach(b=>b.classList.toggle('ghost',b.textContent!==n))};
+const show=n=>{st.querySelector('#sewCard').classList.toggle('hide',n!=='Automation');secs.forEach((s,i)=>s.classList.toggle('hide',!tabs[n].includes(i)));[...bar.children].forEach(b=>b.classList.toggle('ghost',b.textContent!==n))};
 for(const n in tabs){const b=document.createElement('button');b.type='button';b.className='btn sm';b.textContent=n;b.onclick=()=>show(n);bar.append(b)}
 st.prepend(bar);show('General');
 let d=false;const set=v=>{d=v;document.querySelector('#dirty').textContent=v?'Unsaved changes':''};window.clean=()=>set(false);
