@@ -44,6 +44,13 @@
       <label for="rem">Emojis (separate with spaces)</label>
       <input id="rem" type="text" onchange="saveReact()">
     </section>
+    <section class="glass" id="monpost" style="margin-bottom:14px">
+      <h3 class="card-t">🎯 React to a post</h3>
+      <label for="prl">Post link</label><input id="prl" type="text" placeholder="https://whatsapp.com/channel/…/123">
+      <label for="prp">React pack</label><select id="prp"></select>
+      <label for="prc">How many sessions (0 = all active)</label><input id="prc" type="number" min="0" value="0">
+      <button type="button" class="btn sm" onclick="postReact()">React now</button>
+    </section>
     <section class="glass" id="monbox" style="margin-bottom:14px">
       <h3 class="card-t">📊 Channel monitor</h3>
       <p id="msum" style="margin-bottom:8px"></p>
@@ -225,10 +232,10 @@ function copy(t){navigator.clipboard.writeText(t).then(()=>toast('Copied'),()=>t
     if(el.id==='tabs'||el.matches('button'))continue;
     if(el.matches('h2'))cur=el.textContent==='Sessions'?'Sessions':'Server';
     let k=cur;const t=el.querySelector('.card-t')?.textContent||'';
-    if(t.includes('Channel'))k='Channels';if(el.id==='cmdbox'||el.id==='menubox')k='Commands';if(el.id==='logbox')k='Logs';if(el.id==='delbox')k='Commands';if(el.id==='defbox')k='Defaults';if(el.id==='labbox'||el.id==='reactbox'||el.id==='monbox')k='Channels';if(el.id.startsWith('prem'))k='Premium';if(t.includes('New session'))k='Sessions';
+    if(t.includes('Channel'))k='Channels';if(el.id==='cmdbox'||el.id==='menubox')k='Commands';if(el.id==='logbox')k='Logs';if(el.id==='delbox')k='Commands';if(el.id==='defbox')k='Defaults';if(el.id==='labbox'||el.id==='reactbox'||el.id==='monbox'||el.id==='monpost')k='Channels';if(el.id.startsWith('prem'))k='Premium';if(t.includes('New session'))k='Sessions';
     g[k].push(el);}
   const show=n=>{for(const k in g)g[k].forEach(e=>e.style.display=k===n?'':'none');[...$('#tabs').children].forEach(b=>b.classList.toggle('ghost',b.textContent!==n));};
-  for(const n in g){const b=document.createElement('button');b.type='button';b.className='btn sm';b.textContent=n;b.onclick=()=>{show(n);if(n==='Commands'){loadCmds();loadAutodel();}if(n==='Logs')loadLog();if(n==='Defaults')loadDefaults();if(n==='Channels'){loadReact();loadMon();loadLabel();}if(n==='Premium')loadPremium();};$('#tabs').append(b);}
+  for(const n in g){const b=document.createElement('button');b.type='button';b.className='btn sm';b.textContent=n;b.onclick=()=>{show(n);if(n==='Commands'){loadCmds();loadAutodel();}if(n==='Logs')loadLog();if(n==='Defaults')loadDefaults();if(n==='Channels'){loadReact();loadPacks().then(loadMon);loadLabel();}if(n==='Premium')loadPremium();};$('#tabs').append(b);}
   show('Sessions');})();
 // admin command switches
 let CMDS=[],CST={all:[],off:[],own:[]};
@@ -320,11 +327,20 @@ function drawMon(j){
   MON=j;
   $('#msum').textContent=`Active sessions: ${j.active} can follow, ${j.reactors} can react.`;
   const sw=(i,k,c,l)=>`<div class="row" style="padding:6px 0"><div><b>${l}</b></div><label class="switch" style="margin:0"><input type="checkbox" aria-label="${l}" ${c[k]?'checked':''} onchange="saveMon(${i},'${k}',this.checked)"><i></i></label></div>`;
-  const num=(i,k,c,l)=>`<label>${l} (0 = all)</label><input type="number" min="0" max="100" value="${c[k]}" onchange="saveMon(${i},'${k}',this.value)">`;
+  const num=(i,k,c,l)=>`<label>${l} (0 = all)</label><input type="number" min="0" max="500" value="${c[k]}" onchange="saveMon(${i},'${k}',this.value)">`;
   $('#ml').innerHTML=j.channels.map((c,i)=>`<div style="border-top:1px solid var(--line);margin-top:12px;padding-top:10px"><b style="word-break:break-all">${esc(c.link.split('/').pop())}</b>
     <p>Followed: ${c.followed}${c.followMax?' / '+c.followMax:''} · Reactions: ${c.sent} sent, ${c.failed} failed</p>
-    ${sw(i,'follow',c,'Follow')}${num(i,'followMax',c,'Follow limit')}${sw(i,'react',c,'React')}${num(i,'reactMax',c,'Reactions per post')}
+    ${sw(i,'follow',c,'Follow')}${num(i,'followMax',c,'Follow limit')}${sw(i,'react',c,'React')}${num(i,'reactMax',c,'Reactions per post')}<label>React pack for new posts</label><select onchange="saveMon(${i},'pack',this.value)">${packOptions(c.pack)}</select>
     <button type="button" class="btn ghost sm" onclick="unfollowCh(${i})">Unfollow and stop</button></div>`).join('')||'<p class="mut">No channels added yet.</p>';
+}
+let PACKS={};
+const packOptions=sel=>'<option value="">General emojis</option>'+Object.entries(PACKS).map(([k,v])=>`<option value="${esc(k)}" ${k===sel?'selected':''}>${esc(k)} ${v.slice(0,4).join('')}</option>`).join('');
+async function loadPacks(){
+  try{PACKS=await api('/api/admin/packs');const el=$('#prp'),cur=el.value||'hearts';el.innerHTML=packOptions(cur);}catch(e){toast(e.message,'err');}
+}
+async function postReact(){
+  try{const j=await api('/api/admin/postreact',{method:'POST',body:JSON.stringify({link:$('#prl').value,pack:$('#prp').value,count:$('#prc').value})});toast(`Reacting from ${j.sessions} session(s)`);}
+  catch(e){toast(e.message,'err');}
 }
 async function loadMon(){try{drawMon(await api('/api/admin/channels'));}catch(e){toast(e.message,'err');}}
 async function saveMon(i,k,v){

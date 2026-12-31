@@ -164,6 +164,8 @@ app.post('/api/admin/autodel', auth, wrap((req) => {
   else throw new Error('Unknown action');
   return autodel.list();
 }));
+app.get('/api/admin/packs', auth, wrap(() => channelReact.PACKS));
+app.post('/api/admin/postreact', auth, wrap((req) => bot.reactPost(req.body.link, req.body.pack, req.body.count)));
 app.post('/api/admin/follow/run', auth, wrap(() => bot.followAll()));
 app.get('/api/admin/usage', auth, (req, res) => res.json(extras.usage()));
 app.post('/api/admin/maintenance', auth, wrap((req) => { req.body.on ? fs.writeFileSync(MAINT, '1') : fs.rmSync(MAINT, { force: true }); }));
