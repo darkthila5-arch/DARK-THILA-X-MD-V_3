@@ -64,7 +64,7 @@
       <label for="rsf">Restore from a backup file</label><input id="rsf" type="file" accept=".dtbk" onchange="doRestore(this)">
     </section>
     <section class="glass" id="logbox">
-      <h3 class="card-t">🧾 Error log</h3>
+      <h3 class="card-t">🧾 Server log</h3>
       <button type="button" class="btn ghost sm" onclick="loadLog()">Refresh</button>
       <div id="el"></div>
     </section>
@@ -360,7 +360,7 @@ async function unfollowCh(i){
 }
 async function loadLog(){
   try{const l=await api('/api/admin/errors');
-    $('#el').innerHTML=l.map(e=>`<div style="border-top:1px solid var(--line);margin-top:8px;padding-top:8px"><b>${esc(e.what)}</b> <span class="mut">${esc(e.session)} · ${esc(new Date(e.at).toLocaleString('en-GB'))}</span><p style="word-break:break-word">${esc(e.message)}</p></div>`).join('')||'<p class="mut">No errors since the server started.</p>';
+    $('#el').innerHTML=l.map(e=>`<div style="border-top:1px solid var(--line);margin-top:8px;padding-top:8px"><b>${esc(e.what)}</b> <span class="mut">${esc(e.session)} · ${esc(new Date(e.at).toLocaleString('en-GB'))}</span><p style="word-break:break-word">${esc(e.message)}</p></div>`).join('')||'<p class="mut">Nothing logged since the server started.</p>';
   }catch(e){toast(e.message,'err');}
 }
 function drawLabel(l){
