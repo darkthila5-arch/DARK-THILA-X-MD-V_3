@@ -1,3 +1,4 @@
+require('./lib/errlog'); // first, so warnings and errors also show on /sessions
 // keep the bot running if a send fails somewhere without a .catch()
 process.on('unhandledRejection', (e) => console.error('[unhandled]', e?.message || e));
 require('./lib/baileysPatch'); // must run before anything loads Baileys (Business-number support)
