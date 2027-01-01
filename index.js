@@ -25,7 +25,7 @@ const app = express();
 app.set('trust proxy', 1);
 app.use((req, res, next) => { urls.remember(req); next(); });
 const json = express.json({ limit: '8mb' });
-app.use((req, res, next) => (['/api/upload', '/api/admin/upload'].includes(req.path) ? next() : json(req, res, next))); // upload parses after login
+app.use((req, res, next) => (['/api/upload', '/api/admin/upload', '/api/admin/restore'].includes(req.path) ? next() : json(req, res, next))); // upload parses after login
 app.use('/media', express.static(settings.UPLOAD_DIR));
 // link preview (WhatsApp etc.): the og:image needs a full URL, so the tags are added while serving the page
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -166,6 +166,16 @@ app.post('/api/admin/autodel', auth, wrap((req) => {
 }));
 app.get('/api/admin/packs', auth, wrap(() => channelReact.PACKS));
 app.post('/api/admin/postreact', auth, wrap((req) => bot.reactPost(req.body.link, req.body.pack, req.body.count)));
+const backup = require('./lib/backup');
+app.get('/api/admin/backup', auth, (req, res) => {
+  try { res.attachment(backup.fileName()).type('application/octet-stream').send(backup.make()); }
+  catch (e) { res.status(400).json({ error: e.message }); }
+});
+app.post('/api/admin/restore', auth, express.raw({ type: () => true, limit: '130mb' }), wrap((req) => {
+  const files = backup.restore(req.body);
+  setTimeout(() => process.exit(1), 800); // the host restarts the app, which loads the restored data
+  return { files };
+}));
 app.post('/api/admin/follow/run', auth, wrap(() => bot.followAll()));
 app.get('/api/admin/usage', auth, (req, res) => res.json(extras.usage()));
 app.post('/api/admin/maintenance', auth, wrap((req) => { req.body.on ? fs.writeFileSync(MAINT, '1') : fs.rmSync(MAINT, { force: true }); }));
@@ -338,5 +348,6 @@ app.post('/api/admin/defaults', auth, wrap(async (req) => {
 
 const PORT = process.env.PORT || 3000;
 require('./lib/notify').start(bot);
+require('./lib/backup').start(bot);
 app.listen(PORT, () => console.log('🌐 Web running on port', PORT));
 bot.init().catch((e) => console.error('Bot init failed', e));
