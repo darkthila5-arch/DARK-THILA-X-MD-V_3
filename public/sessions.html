@@ -327,6 +327,11 @@ async function givePlan(s,days){
   premiumPost('session',{s,days});
 }
 // Sew usage and credits
+function sewSwitches(o){
+  const sw=(k,label)=>`<div class="row" style="padding:8px 0"><b style="flex:1">${label}</b><label class="switch" style="margin:0"><input type="checkbox" aria-label="${label}" ${o[k]?'checked':''} onchange="sewPost('main',{opts:{${k}:this.checked}})"><i></i></label></div>`;
+  const num=(k,label)=>`<label>${label}</label><input type="number" min="0" max="200" value="${esc(o[k])}" onchange="sewPost('main',{opts:{${k}:this.value}})">`;
+  return sw('voice','🎤 Voice replies')+sw('search','🔎 Google search')+sw('draw','✏️ Drawing')+num('perPerson','Drawings per person a day (others, in groups)')+num('total','Drawings a day for all others together');
+}
 function drawSew(l){
   $('#sl').innerHTML=l.map(x=>{
     const id=esc(x.id),main=x.id==='main';
@@ -336,6 +341,7 @@ function drawSew(l){
       <p>Today <b>${x.used}</b> · 7 days <b>${x.week}</b> · Total <b>${x.total}</b></p>
       <p>${main?'No limit (admin bot)':`Left today <b>${x.left}</b> (bonus ${x.bonus})`}</p>
       ${field('Her name','name',x.name,'text','maxlength="20" placeholder="Sew"')}
+      ${x.opts?sewSwitches(x.opts):''}
       ${main?'':field('Daily credits','limit',x.limit,'number','min="0" max="5000"')+`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${btn('+50 bonus','{"add":50}')}${btn('+200 bonus','{"add":200}')}${btn('Clear bonus','{"add":-100000}')}</div>`}</div>`;
   }).join('');
 }

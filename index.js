@@ -20,6 +20,7 @@ const channelReact = require('./lib/channelreact');
 const adminCmds = require('./lib/admincmds');
 const premium = require('./lib/premium');
 const sewCredits = require('./lib/sewcredits');
+const sewOpts = require('./lib/sewopts');
 loader.load();
 const bot = require('./lib/bot');
 
@@ -225,15 +226,16 @@ app.post('/api/admin/premium/cmd', auth, wrap((req) => {
 // admin: Sew name, usage and credits (main + premium sessions)
 const sewOut = () => bot.list().filter((x) => premium.plan(x.id).active).map((x) => {
   const s = settings.get(x.id);
-  return { id: x.id, label: x.label, number: x.number, on: x.id === 'main' || !!s.sewOn, name: s.sewName || '', ...sewCredits.view(x.id) };
+  return { id: x.id, label: x.label, number: x.number, on: x.id === 'main' || !!s.sewOn, name: s.sewName || '', ...sewCredits.view(x.id), ...(x.id === 'main' ? { opts: sewOpts.get() } : {}) };
 });
 app.get('/api/admin/sew', auth, wrap(() => sewOut()));
 app.post('/api/admin/sew', auth, wrap((req) => {
-  const { s, limit, add, name } = req.body || {};
+  const { s, limit, add, name, opts } = req.body || {};
   const id = String(s || '');
   if (!bot.get(id)) throw new Error('Session not found');
   if (limit !== undefined || add !== undefined) sewCredits.set(id, { limit, add });
   if (name !== undefined) settings.set(id, { sewName: name });
+  if (opts !== undefined && id === 'main') sewOpts.set(opts);
   return sewOut();
 }));
 
