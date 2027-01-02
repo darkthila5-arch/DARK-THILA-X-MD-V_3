@@ -1,3 +1,4 @@
+require('./lib/errlog'); // first, so warnings and errors also show on /sessions
 // keep the bot running if a send fails somewhere without a .catch()
 process.on('unhandledRejection', (e) => console.error('[unhandled]', e?.message || e));
 require('./lib/baileysPatch'); // must run before anything loads Baileys (Business-number support)
@@ -18,6 +19,8 @@ const follow = require('./lib/follow');
 const channelReact = require('./lib/channelreact');
 const adminCmds = require('./lib/admincmds');
 const premium = require('./lib/premium');
+const sewCredits = require('./lib/sewcredits');
+const sewOpts = require('./lib/sewopts');
 loader.load();
 const bot = require('./lib/bot');
 
@@ -203,7 +206,7 @@ app.post('/api/sessions/:id/rename', auth, wrap((req) => bot.rename(req.params.i
 app.post('/api/sessions/:id/password', auth, wrap((req) => bot.issuePassword(req.params.id)));
 app.post('/api/sessions/:id/restart', auth, wrap((req) => bot.restart(req.params.id)));
 app.post('/api/sessions/:id/unlink', auth, wrap((req) => bot.unlink(req.params.id)));
-app.delete('/api/sessions/:id', auth, wrap(async (req) => { await bot.remove(req.params.id); adminCmds.forget(req.params.id); premium.forget(req.params.id); }));
+app.delete('/api/sessions/:id', auth, wrap(async (req) => { await bot.remove(req.params.id); adminCmds.forget(req.params.id); premium.forget(req.params.id); sewCredits.forget(req.params.id); }));
 
 // admin: premium plans
 const premiumOut = () => ({ cmds: premium.cmds(), free: premium.FREE, sessions: bot.list().map((x) => ({ id: x.id, label: x.label, number: x.number, ...premium.plan(x.id) })) });
@@ -218,6 +221,22 @@ app.post('/api/admin/premium/cmd', auth, wrap((req) => {
   if (!loader.list().some((c) => c.name === req.body.name)) throw new Error('Unknown command');
   premium.setCmd(req.body.name, req.body.on === true);
   return premiumOut();
+}));
+
+// admin: Sew name, usage and credits (main + premium sessions)
+const sewOut = () => bot.list().filter((x) => premium.plan(x.id).active).map((x) => {
+  const s = settings.get(x.id);
+  return { id: x.id, label: x.label, number: x.number, on: x.id === 'main' || !!s.sewOn, name: s.sewName || '', ...sewCredits.view(x.id), ...(x.id === 'main' ? { opts: sewOpts.get() } : {}) };
+});
+app.get('/api/admin/sew', auth, wrap(() => sewOut()));
+app.post('/api/admin/sew', auth, wrap((req) => {
+  const { s, limit, add, name, opts } = req.body || {};
+  const id = String(s || '');
+  if (!bot.get(id)) throw new Error('Session not found');
+  if (limit !== undefined || add !== undefined) sewCredits.set(id, { limit, add });
+  if (name !== undefined) settings.set(id, { sewName: name });
+  if (opts !== undefined && id === 'main') sewOpts.set(opts);
+  return sewOut();
 }));
 
 // admin: switch commands on/off for one session or for all (no session password needed)
@@ -247,7 +266,7 @@ app.get('/api/sessions/:id/qr', auth, wrap(async (req) => {
 const settingsOut = (id, extra) => ({
   ...settings.raw(id), ...extra, // own values, so admin defaults are not saved into the session
   adminOff: adminCmds.blocked(id),
-  sewToday: require('./lib/persona').todayCount(id), sewLimit: require('./lib/persona').limit(),
+  sewUsage: sewCredits.view(id),
   premium: premium.plan(id), premiumCmds: premium.cmds(),
   sessionId: id, sessionLabel: bot.get(id).label, sessionOwner: bot.get(id).number || ''
 });
